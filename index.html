@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zoya - AI Voice Assistant v2.0</title>
+    <meta name="description" content="A sassy, witty, and intelligent Indian female AI voice assistant." />
+    <meta name="theme-color" content="#050508" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Zoya AI" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/1_d895c6a4.png" />
+    <meta property="og:title" content="Zoya - AI Voice Assistant v2.0" />
+    <meta property="og:description" content="A sassy, witty, and intelligent Indian female AI voice assistant." />
+    <meta property="og:image" content="/assets/aistudio/1_d895c6a4.png" />
+    <script>
+      (function() {
+        if (typeof window === 'undefined') return;
+        if (window.WebSocket && window.WebSocket.__isHmrHandled) return;
+
+        var OriginalWS = window.WebSocket;
+        window.WebSocket = function(url, protocols) {
+          var urlStr = String(url || '');
+          var isViteHmr = (Array.isArray(protocols) ? protocols.indexOf('vite-hmr') !== -1 : protocols === 'vite-hmr') ||
+                          (urlStr.indexOf('token=') !== -1 && urlStr.indexOf('/ws/live') === -1);
+          if (isViteHmr) {
+            var dummy = new EventTarget();
+            dummy.readyState = 1;
+            dummy.url = urlStr;
+            dummy.protocol = 'vite-hmr';
+            dummy.bufferedAmount = 0;
+            dummy.extensions = '';
+            dummy.binaryType = 'blob';
+            dummy.send = function() {};
+            dummy.close = function() {};
+            dummy.onopen = null;
+            dummy.onclose = null;
+            dummy.onerror = null;
+            dummy.onmessage = null;
+            setTimeout(function() {
+              if (typeof dummy.onopen === 'function') dummy.onopen(new Event('open'));
+              dummy.dispatchEvent(new Event('open'));
+            }, 0);
+            return dummy;
+          }
+          return new OriginalWS(url, protocols);
+        };
+        window.WebSocket.__isHmrHandled = true;
+        window.WebSocket.prototype = OriginalWS.prototype;
+        window.WebSocket.CONNECTING = OriginalWS.CONNECTING;
+        window.WebSocket.OPEN = OriginalWS.OPEN;
+        window.WebSocket.CLOSING = OriginalWS.CLOSING;
+        window.WebSocket.CLOSED = OriginalWS.CLOSED;
+
+        var origConsoleError = console.error;
+        console.error = function() {
+          var args = Array.prototype.slice.call(arguments);
+          var str = args.map(function(a) { return (a && (a.message || a.stack || a)) ? String(a.message || a.stack || a) : ''; }).join(' ');
+          if (str.indexOf('WebSocket') !== -1 || str.indexOf('vite-hmr') !== -1 || str.indexOf('closed without opened') !== -1 || str.indexOf('[vite]') !== -1) {
+            return;
+          }
+          return origConsoleError.apply(console, arguments);
+        };
+
+        window.addEventListener('unhandledrejection', function(e) {
+          var reason = e && e.reason;
+          var msg = (reason && (reason.message || reason)) ? String(reason.message || reason) : '';
+          if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        }, true);
+
+        window.addEventListener('error', function(e) {
+          var msg = (e && e.message) ? String(e.message) : '';
+          if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
