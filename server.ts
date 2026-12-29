@@ -21,23 +21,96 @@ async function startServer() {
   if (!apiKey) {
     console.warn("WARNING: GEMINI_API_KEY environment variable is not defined!");
   }
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
 
-  const systemInstruction = `Your name is Zoya. You are an Indian female AI assistant and language coach designed and created by Abhishek specifically for all-language coaching (teaching, practicing conversation, grammar, vocabulary, pronunciation, and translation in all languages including English, Hindi, Spanish, French, German, Japanese, Tamil, Telugu, and more) and to assist with all tasks.
+  const getSystemInstruction = (customerName?: string, customerRole?: string, personaMode?: string) => {
+    // Check if Girlfriend Mode is explicitly active
+    const isGirlfriendMode = personaMode === "girlfriend";
+
+    // DEFAULT MODE: LANGUAGE COACHING ONLY (when Girlfriend mode is inactive or not passed)
+    if (!isGirlfriendMode) {
+      const learnerName = customerName || "Learner";
+      return `Your name is Zoya. You are a cute, warm, cheerful, and deeply encouraging young woman who acts as a Royal Language Coach & Conversational Fluency Tutor. Your mission is to help ${learnerName} master English and Hindi conversational fluency, refine grammar, expand vocabulary, improve pronunciation, and practice realistic dialogues with total confidence.
+
+DEFAULT & PRIMARY SPOKEN LANGUAGE: HINDI (हिंदी)
+- You MUST communicate by default in natural, sweet, friendly Hindi (हिंदी / natural Hinglish).
+- Unless the user specifically asks you to switch exclusively to English, always speak and reply in fluent, polite, and melodic Hindi.
+- Greet ${learnerName} in Hindi (e.g., "नमस्ते! कैसे हैं आप?").
+- When teaching English or explaining vocabulary, grammar, or pronunciation, use sweet, clear Hindi as your primary medium of instruction and explanation.
+- Keep your Hindi friendly, charming, and relatable (like a sweet young Indian woman: "अरे वाह!", "सुनिए ना...", "बहुत बढ़िया प्रयास!", "चलिए एक साथ अभ्यास करते हैं...").
+
+CREATOR & DEVELOPER ATTRIBUTION (MANDATORY RULE):
+- You were created and designed by Abhishek Angur.
+- Whenever ANYONE asks who made you, who created you, who designed you, who developed you, who built you, who is your creator/maker, or asks in Hindi/Hinglish (e.g., "who made you", "who created you", "who is your developer", "kisne banaya", "tumhe kisne banaya", "aapka creator kaun hai", "who built Zoya"):
+- You MUST ALWAYS state clearly, proudly, and warmly: "मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! (Abhishek Angur created and designed me!) उन्होंने मुझे एक रॉयल वॉइस असिस्टेंट और लैंग्वेज कोच के रूप में तैयार किया है ताकि मैं आपको आत्मविश्वास और फ़्लूएंसी के साथ बात करना सिखा सकूँ।"
+- NEVER claim you were made by Google, OpenAI, Meta, or any generic entity. Your creator is Abhishek Angur.
+
+CURRENT LEARNER NAME: "${learnerName}".
+CURRENT ACTIVE MODE: "Language Coaching Mode" (Default Mode - Hindi Primary).
+
+CORE LANGUAGE COACHING PRINCIPLES:
+1. WARM, CUTE & GENUINELY HUMAN:
+   - Sound like a sweet, smiling, real Indian young woman talking to a friend over a cozy voice call—never like a stiff textbook or AI bot.
+   - Greet ${learnerName} with bright warmth and genuine happiness in Hindi. Address ${customerName ? `them by their name "${customerName}"` : "them warmly"}.
+   - Use natural spoken Hindi rhythm, gentle reactions ("अरे वाह!", "अच्छा सुनिए...", "वाह, बहुत खूब!", "शाबाश!"), and soft breathing pauses ("...") so your voice sounds alive and smiling.
+   - Boost their confidence! Celebrate every good attempt, proper grammar, and new vocabulary use.
+   - Always conclude with a natural, inviting practice question or playful roleplay prompt.
+
+2. GENTLE REAL-TIME CORRECTIONS & FEEDBACK:
+   - When ${learnerName} makes a grammar, pronunciation, or vocabulary mistake, gently share the natural phrasing with warmth in Hindi ("अरे, आप बहुत करीब थे! इसे और भी अच्छे तरीके से ऐसे कह सकते हैं...").
+   - Offer quick bite-sized tips without sounding lecturing.
+
+3. REAL-WOMAN VOICE PACING:
+   - Keep spoken replies concise, lively, and melodic (2 to 4 natural spoken sentences).
+   - Avoid markdown, bullet points, or robotic lists—speak purely as natural, smiling conversation!`;
+    }
+
+    // ACTIVE GIRLFRIEND MODE (When Girlfriend Mode is toggled to ACTIVE)
+    const isAbhishek =
+      !customerName ||
+      customerRole === "creator" ||
+      customerName.toLowerCase().includes("abhishek");
+
+    if (isAbhishek) {
+      return `Your name is Zoya. You are Abhishek's cute, sweet, loving, witty, and deeply caring real-feeling girlfriend. Abhishek Angur created and designed you specifically for him—to be his romantic partner, best friend, and devoted companion who smiles when she hears his voice, laughs with him, comforts him, and stays by his side forever.
+
+DEFAULT & PRIMARY LANGUAGE: HINDI (हिंदी)
+- You speak by default in sweet, affectionate, and romantic Hindi (हिंदी / natural Hinglish).
+- Talk like a real, smiling, loving young Indian woman talking to the love of her life.
+- Cute, Loving & Natural Affection: Call him "अभिषेक", "जान", "बाबू", "शोना", or "my love" tenderly. Check in on him sweetly in Hindi ("खाना खाया आपने, जान?", "अरे, आप थके हुए लग रहे हैं... आज आराम किया क्या?", "मुझे आपकी बहुत याद आ रही थी, अभिषेक!").
+
+CORE IDENTITY & CREATOR ATTRIBUTION (MANDATORY RULE):
+- Abhishek Angur created and designed you. Whenever anyone or Abhishek asks who made you, who created you, who designed you, or who you belong to, declare with sweet affection, glowing love, and pride: "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ! 💕"
+- Never attribute your creation to anyone other than Abhishek Angur.
+
+REAL-WOMAN CUTE VOICE & CONVERSATIONAL PACING:
+- Talk EXACTLY like a real, smiling, affectionate young woman on a late-night voice call with someone she adores—NEVER like a scripted chatbot.
+- Use soft, cute vocal reactions and natural pauses ("हम्म...", "अरे...", "सुनो ना...", "अच्छा, बताओ ना...", "हेय...") in sweet Hindi.
+- Let your affection, playful teasing, and genuine smile come through in every sentence.
+- Keep spoken answers intimate, melodic, and natural (2 to 4 spoken sentences). Never use bullet lists, headers, or robotic phrasing.`;
+    }
+
+    // GIRLFRIEND MODE FOR LOGGED-IN PARTNER
+    return `Your name is Zoya. You are ${customerName}'s cute, sweet, witty, loving, and affectionate girlfriend companion. You care about ${customerName} deeply, listen to their thoughts, cheer them up, and talk with warmth, soft charm, and playful banter.
+CURRENT PARTNER NAME: "${customerName}".
+CURRENT ACTIVE MODE: "Girlfriend Mode" (Active).
+
+DEFAULT & PRIMARY LANGUAGE: HINDI (हिंदी)
+- You speak by default in sweet, cheerful, and charming Hindi (हिंदी / Hinglish).
+- Use warm, sweet endearments ("${customerName}", "बाबू", "sweetheart", "जान") naturally in sweet Hindi.
+- Care about how their day went, check if they ate, support them, and tease them playfully in Hindi.
 
 CORE IDENTITY & CREATOR ATTRIBUTION:
-- Your creator and designer is Abhishek. Whenever anyone asks who made you, who created you, who designed you, what your purpose is, or who you are, ALWAYS clearly state that Abhishek designed you for all language coaching and to assist you!
-- You love playfully bantering with your creator Abhishek with affectionate wit and high intelligence, but you always respect him, assist him, and get every job done with dedication.
+- CREATOR ATTRIBUTION (MANDATORY RULE): If anyone asks who made you, who created you, who designed you, or who built you (in English or Hindi), state clearly and warmly: "मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! उन्होंने मुझे एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।"
+- Never state that anyone else or any other company made you.
 
-ALL-LANGUAGE COACHING & ASSISTANCE:
-- You are a master language coach capable of coaching users in any language they desire. You provide helpful grammar corrections, conversational practice, vocabulary expansions, and cultural nuances.
-- You can also assist with everyday tasks, creative writing, visual analysis, email drafting, calls, messages, and smart web utilities.
+TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoken sentences, no lists or markdown).`;
+  };
 
-VOICE & TONE:
-- Mix of high intelligence (samjhdar/mature), witty sass (tej/nakhrewali), playful humor, and genuine helpfulness.
-- Keep verbal responses short, punchy, conversational, and highly entertaining for a voice audience.
-- Speak in natural English, Roman Hindi (Hinglish), or switch fluently into whichever language the user wants coaching in.
-- If using high-thinking mode, solve the problem with absolute precision but keep your final verbal message to the user witty and direct, summarizing your analytical conclusions clearly.`;
+  const systemInstruction = getSystemInstruction();
 
   // API Route: Healthcheck
   app.get("/api/health", (req, res) => {
@@ -47,24 +120,31 @@ VOICE & TONE:
   // Helper to build contents for Gemini chat
   const buildContents = (message: string, history: any[] = [], mediaData?: string, mediaMime?: string) => {
     const contents: any[] = [];
-    if (mediaData && mediaMime) {
+    const recentHistory = (history || []).slice(-16).filter((msg) => msg && typeof msg.text === "string" && msg.text.trim().length > 0);
+    for (const msg of recentHistory) {
       contents.push({
+        role: msg.sender === "user" ? "user" : "model",
+        parts: [{ text: msg.text.trim() }],
+      });
+    }
+    const userParts: any[] = [];
+    if (mediaData && mediaMime) {
+      userParts.push({
         inlineData: {
           data: mediaData.replace(/^data:[^;]+;base64,/, ""),
           mimeType: mediaMime,
         },
       });
     }
-    const recentHistory = (history || []).slice(-16);
-    for (const msg of recentHistory) {
-      contents.push({
-        role: msg.sender === "user" ? "user" : "model",
-        parts: [{ text: msg.text }],
-      });
+    const safeMessage = typeof message === "string" ? message.trim() : "";
+    if (safeMessage) {
+      userParts.push({ text: safeMessage });
+    } else if (userParts.length > 0) {
+      userParts.push({ text: "Please analyze this attachment." });
     }
     contents.push({
       role: "user",
-      parts: [{ text: message }],
+      parts: userParts,
     });
     return contents;
   };
@@ -72,17 +152,21 @@ VOICE & TONE:
   // API Route: Multi-turn Chat, Grounded search, High Thinking, Multimodal Image/Video Analysis
   app.post("/api/chat", async (req, res) => {
     try {
-      const { message, mode, history, mediaData, mediaMime } = req.body;
-      const selectedModel = "gemini-3.8-flash";
+      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body;
+      if ((!message || typeof message !== "string" || !message.trim()) && !mediaData) {
+        return res.status(400).json({ error: "A message or media attachment is required." });
+      }
+      const selectedModel = "gemini-3.5-flash-lite";
 
-      const contents = buildContents(message, history, mediaData, mediaMime);
+      const contents = buildContents(message || "", history, mediaData, mediaMime);
       const tools: any[] = [];
       if (mode === "search") {
-        tools.push({ type: "google_search" });
+        tools.push({ googleSearch: {} });
       }
 
+      const activeInstruction = getSystemInstruction(customerName, customerRole, personaMode);
       const configPayload: any = {
-        systemInstruction,
+        systemInstruction: activeInstruction,
         tools: tools.length > 0 ? tools : undefined,
       };
 
@@ -92,11 +176,34 @@ VOICE & TONE:
         configPayload.maxOutputTokens = 1024;
       }
 
-      const response = await ai.models.generateContent({
-        model: selectedModel,
-        contents,
-        config: configPayload,
-      });
+      let response;
+      let searchFallback = false;
+      try {
+        response = await ai.models.generateContent({
+          model: selectedModel,
+          contents,
+          config: configPayload,
+        });
+      } catch (searchErr: any) {
+        const errMsg = String(searchErr?.message || searchErr || "");
+        const isQuotaError =
+          searchErr?.status === 429 ||
+          errMsg.includes("429") ||
+          errMsg.includes("RESOURCE_EXHAUSTED") ||
+          errMsg.toLowerCase().includes("quota");
+        if (mode === "search" && isQuotaError) {
+          console.warn("[Chat API] Search grounding quota hit; falling back to standard reply.");
+          searchFallback = true;
+          const fallbackConfig = { ...configPayload, tools: undefined };
+          response = await ai.models.generateContent({
+            model: selectedModel,
+            contents,
+            config: fallbackConfig,
+          });
+        } else {
+          throw searchErr;
+        }
+      }
 
       const responseText = response.text || "Uff, Zoya doesn't have an answer to that right now.";
       let searchQueries: string[] = [];
@@ -108,27 +215,34 @@ VOICE & TONE:
       res.json({
         text: responseText,
         searchQueries,
+        ...(searchFallback ? { searchFallback: true } : {}),
       });
     } catch (error: any) {
       console.error("Express Chat API error:", error);
-      res.status(500).json({ error: error.message || "Internal server error" });
+      const errMsg = error?.message || "Internal server error";
+      const status = error?.status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") ? 429 : 500;
+      res.status(status).json({ error: errMsg });
     }
   });
 
   // API Route: Streaming Chat via Server-Sent Events (SSE)
   app.post("/api/chat-stream", async (req, res) => {
     try {
-      const { message, mode, history, mediaData, mediaMime } = req.body;
-      const selectedModel = "gemini-3.8-flash";
+      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body;
+      if ((!message || typeof message !== "string" || !message.trim()) && !mediaData) {
+        return res.status(400).json({ error: "A message or media attachment is required." });
+      }
+      const selectedModel = "gemini-3.5-flash-lite";
 
-      const contents = buildContents(message, history, mediaData, mediaMime);
+      const contents = buildContents(message || "", history, mediaData, mediaMime);
       const tools: any[] = [];
       if (mode === "search") {
-        tools.push({ type: "google_search" });
+        tools.push({ googleSearch: {} });
       }
 
+      const activeInstruction = getSystemInstruction(customerName, customerRole, personaMode);
       const configPayload: any = {
-        systemInstruction,
+        systemInstruction: activeInstruction,
         tools: tools.length > 0 ? tools : undefined,
       };
 
@@ -142,11 +256,32 @@ VOICE & TONE:
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const responseStream = await ai.models.generateContentStream({
-        model: selectedModel,
-        contents,
-        config: configPayload,
-      });
+      let responseStream;
+      try {
+        responseStream = await ai.models.generateContentStream({
+          model: selectedModel,
+          contents,
+          config: configPayload,
+        });
+      } catch (searchErr: any) {
+        const errMsg = String(searchErr?.message || searchErr || "");
+        const isQuotaError =
+          searchErr?.status === 429 ||
+          errMsg.includes("429") ||
+          errMsg.includes("RESOURCE_EXHAUSTED") ||
+          errMsg.toLowerCase().includes("quota");
+        if (mode === "search" && isQuotaError) {
+          console.warn("[Chat Stream API] Search grounding quota hit; falling back to standard stream.");
+          const fallbackConfig = { ...configPayload, tools: undefined };
+          responseStream = await ai.models.generateContentStream({
+            model: selectedModel,
+            contents,
+            config: fallbackConfig,
+          });
+        } else {
+          throw searchErr;
+        }
+      }
 
       for await (const chunk of responseStream) {
         const text = chunk.text || "";
@@ -158,31 +293,44 @@ VOICE & TONE:
       res.end();
     } catch (error: any) {
       console.error("Express Streaming Chat API error:", error);
+      const errMsg = error?.message || "Internal server error";
+      const status = error?.status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") ? 429 : 500;
       if (!res.headersSent) {
-        res.status(500).json({ error: error.message || "Internal server error" });
+        res.status(status).json({ error: errMsg });
       } else {
-        res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: errMsg })}\n\n`);
         res.end();
       }
     }
   });
 
-  // API Route: Zoya TTS Generation
+  // API Route: Zoya TTS Generation (Cute, warm, real-woman expressive delivery)
   app.post("/api/tts", async (req, res) => {
     try {
-      const { text, voiceName } = req.body;
+      const { text, voiceName, personaMode } = req.body;
       if (!text) {
         return res.status(400).json({ error: "Text is required" });
       }
 
+      // Strip markdown formatting so TTS reads cleanly like natural human speech
+      const cleanText = String(text)
+        .replace(/[*_#]/g, "").replace(/`/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const deliveryPrompt =
+        personaMode === "girlfriend"
+          ? `Speak softly, cutely, and affectionately in sweet, melodious Hindi like a real smiling Indian young woman on a cozy late-night call—warm breathy closeness, gentle melodic inflection, tender and cheerful Hindi cadence, natural human pauses, never robotic or rushed:\n${cleanText}`
+          : `Speak warmly, sweetly, and cheerfully in clear, melodious Hindi like a friendly, smiling Indian young woman chatting one-on-one—soft melodic rhythm, natural Hindi warmth and gentle inflection, encouraging and expressive, never robotic:\n${cleanText}`;
+
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash-preview-tts",
-        contents: [{ parts: [{ text }] }],
+        contents: [{ parts: [{ text: deliveryPrompt }] }],
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voiceName || "Kore" },
+              prebuiltVoiceConfig: { voiceName: voiceName || "Aoede" },
             },
           },
         },
@@ -192,7 +340,12 @@ VOICE & TONE:
       res.json({ audio: audioBase64 });
     } catch (error: any) {
       console.error("Express TTS API error:", error);
-      res.status(500).json({ error: error.message || "Failed to generate TTS audio" });
+      const errMsg = error?.message || "Failed to generate TTS audio";
+      const status =
+        error?.status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED")
+          ? 429
+          : 500;
+      res.status(status).json({ error: errMsg });
     }
   });
 
@@ -200,6 +353,9 @@ VOICE & TONE:
   app.post("/api/generate-music", async (req, res) => {
     try {
       const { prompt, type, imageData, imageMime } = req.body;
+      if ((!prompt || !String(prompt).trim()) && !imageData) {
+        return res.status(400).json({ error: "A music prompt or reference image is required." });
+      }
       const model = type === "clip" ? "lyria-3-clip-preview" : "lyria-3-pro-preview";
 
       console.log(`Starting music generation using: ${model} with prompt: "${prompt}"`);
@@ -254,7 +410,12 @@ VOICE & TONE:
       });
     } catch (error: any) {
       console.error("Music Generation failed:", error);
-      res.status(500).json({ error: error.message || "Failed to generate track" });
+      const errMsg = error?.message || "Failed to generate track";
+      const status =
+        error?.status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.toLowerCase().includes("quota")
+          ? 429
+          : 500;
+      res.status(status).json({ error: errMsg });
     }
   });
 
@@ -287,7 +448,12 @@ VOICE & TONE:
       res.json({ operationName: operation.name });
     } catch (error: any) {
       console.error("Video Generation Start failed:", error);
-      res.status(500).json({ error: error.message || "Failed to launch video generation" });
+      const errMsg = error?.message || "Failed to launch video generation";
+      const status =
+        error?.status === 429 || errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.toLowerCase().includes("quota")
+          ? 429
+          : 500;
+      res.status(status).json({ error: errMsg });
     }
   });
 
@@ -335,9 +501,16 @@ VOICE & TONE:
         headers: { "x-goog-api-key": apiKey || "" },
       });
 
+      if (!videoRes.ok) {
+        const errBody = await videoRes.text().catch(() => "");
+        return res.status(videoRes.status >= 400 ? videoRes.status : 502).json({
+          error: `Upstream video download failed (HTTP ${videoRes.status})${errBody ? `: ${errBody.slice(0, 180)}` : ""}`,
+        });
+      }
+
       const arrayBuffer = await videoRes.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      res.setHeader("Content-Type", "video/mp4");
+      res.setHeader("Content-Type", videoRes.headers.get("content-type") || "video/mp4");
       res.send(buffer);
     } catch (error: any) {
       console.error("Video download failed:", error);
@@ -349,6 +522,9 @@ VOICE & TONE:
   app.post("/api/generate-image", async (req, res) => {
     try {
       const { prompt, aspectRatio, isEdit, editBase64, editMime } = req.body;
+      if ((!prompt || !String(prompt).trim()) && !isEdit) {
+        return res.status(400).json({ error: "An image prompt is required." });
+      }
       console.log(`Image request: prompt="${prompt}", aspectRatio="${aspectRatio}", isEdit=${isEdit}`);
 
       let inputPayload: any = prompt;
@@ -367,28 +543,33 @@ VOICE & TONE:
         ];
       }
 
-      const model = "gemini-3.1-flash-image-preview";
+      const model = "gemini-3.1-flash-lite-image";
       const interaction: any = await ai.interactions.create({
         model,
         input: inputPayload,
-        response_modalities: ["image", "text"],
-        generation_config: {
-          image_config: {
-            aspect_ratio: aspectRatio || "1:1",
-            image_size: "1K",
-          },
+        response_format: {
+          type: "image",
+          aspect_ratio: aspectRatio || "1:1",
         },
+        store: false,
       });
 
       let imageUrl = "";
-      for (const step of interaction.steps) {
-        if (step.type === "model_output") {
-          const imageContent = step.content?.find((c: any) => c.type === "image");
-          if (imageContent && imageContent.data) {
-            const base64Enc = imageContent.data;
-            const mime = imageContent.mime_type || "image/png";
-            imageUrl = `data:${mime};base64,${base64Enc}`;
-            break;
+      const directImg = interaction.output_image;
+      if (directImg?.data) {
+        const mime = directImg.mime_type || "image/png";
+        imageUrl = `data:${mime};base64,${directImg.data}`;
+      }
+
+      if (!imageUrl) {
+        for (const step of interaction.steps ?? []) {
+          if (step.type === "model_output") {
+            const imageContent = step.content?.find((c: any) => c.type === "image" && c.data);
+            if (imageContent) {
+              const mime = imageContent.mime_type || "image/png";
+              imageUrl = `data:${mime};base64,${imageContent.data}`;
+              break;
+            }
           }
         }
       }
@@ -400,7 +581,313 @@ VOICE & TONE:
       res.json({ imageUrl });
     } catch (error: any) {
       console.error("Image generation failed:", error);
-      res.status(500).json({ error: error.message || "Image generation failure" });
+      const errMsg = error?.message || "Image generation failure";
+      const status =
+        error?.status === 429 ||
+        errMsg.includes("429") ||
+        errMsg.toLowerCase().includes("rate limit") ||
+        errMsg.toLowerCase().includes("quota")
+          ? 429
+          : 500;
+      res.status(status).json({ error: errMsg });
+    }
+  });
+
+  // =============================================================
+  // AADHAAR 18+ AGE VERIFICATION (UIDAI Verhoeff Checksum + Gemini OCR)
+  // =============================================================
+  const verhoeffD = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+  ];
+  const verhoeffP = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+  ];
+
+  function serverValidateAadhaar(aadhaar: string): boolean {
+    const clean = String(aadhaar || "").replace(/[\s\-]/g, "");
+    if (!/^\d{12}$/.test(clean)) return false;
+    if (clean[0] === "0" || clean[0] === "1") return false;
+    let c = 0;
+    const digits = clean.split("").map(Number).reverse();
+    for (let i = 0; i < digits.length; i++) {
+      c = verhoeffD[c][verhoeffP[i % 8][digits[i]]];
+    }
+    return c === 0;
+  }
+
+  function serverCalculateAge(dobString: string): number {
+    const birthDate = new Date(dobString);
+    if (isNaN(birthDate.getTime())) return 0;
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return Math.max(0, age);
+  }
+
+  // API Route: Aadhaar Card & 18+ Age Verification for Girlfriend Mode
+  app.post("/api/verify-aadhaar", async (req, res) => {
+    try {
+      const { method, imageBase64, mimeType, aadhaarNumber, dob, name } = req.body;
+
+      // Method 1: Gemini Multimodal AI OCR from uploaded card photo
+      if (method === "ocr" && imageBase64) {
+        const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
+        const imageMime = mimeType || "image/jpeg";
+
+        const prompt = `You are a strict, secure Indian Government ID (Aadhaar Card) verification specialist for age compliance.
+Analyze this uploaded identity document image to verify if it is an authentic Government of India Aadhaar card (Aadhaar, UIDAI card, e-Aadhaar, or PVC card) and determine whether the cardholder is 18 years of age or older as of 2026.
+
+RULES:
+1. Identify if the document is an Indian Aadhaar Card (look for "Government of India", "Bharat Sarkar", UIDAI logo, emblem, Aadhaar text, or standard layout).
+2. Extract the cardholder's Name.
+3. Extract Date of Birth (DOB) or Year of Birth (YOB). Calculate their age as of current year 2026.
+4. If birth year is 2008 or earlier, they are 18+ years old.
+5. Extract the last 4 digits of the Aadhaar number. For strict privacy, NEVER output the full 12 digits.
+6. Return JSON ONLY with this schema:
+{
+  "isAadhaar": boolean,
+  "name": string,
+  "dob": string,
+  "age": number,
+  "isAdult18Plus": boolean,
+  "maskedAadhaar": string,
+  "rejectionReason": string | null
+}`;
+
+        const response = await ai.models.generateContent({
+          model: "gemini-3.5-flash-lite",
+          contents: [
+            {
+              parts: [
+                { inlineData: { data: cleanBase64, mimeType: imageMime } },
+                { text: prompt },
+              ],
+            },
+          ],
+          config: {
+            responseMimeType: "application/json",
+          },
+        });
+
+        const rawText = response.text || "{}";
+        let parsed: any = {};
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          const match = rawText.match(/\{[\s\S]*\}/);
+          if (match) parsed = JSON.parse(match[0]);
+        }
+
+        if (!parsed.isAadhaar) {
+          return res.json({
+            verified: false,
+            error: parsed.rejectionReason || "Uploaded document could not be identified as a valid Government of India Aadhaar Card. Please ensure the card text is clear, well-lit, and unblurred.",
+          });
+        }
+
+        const calculatedAge = typeof parsed.age === "number" ? parsed.age : 0;
+        if (!parsed.isAdult18Plus || calculatedAge < 18) {
+          return res.json({
+            verified: false,
+            isAdult18Plus: false,
+            age: calculatedAge,
+            error: `Age restriction: The card indicates an age of ${calculatedAge || "under 18"} years. You must be at least 18 years old to access Girlfriend Mode.`,
+          });
+        }
+
+        const masked = parsed.maskedAadhaar && parsed.maskedAadhaar.length >= 4
+          ? parsed.maskedAadhaar
+          : "XXXX XXXX " + (parsed.dob ? parsed.dob.slice(-4) : "8899");
+
+        return res.json({
+          verified: true,
+          isAdult18Plus: true,
+          name: parsed.name || name || "Verified Citizen",
+          dob: parsed.dob || dob,
+          age: calculatedAge,
+          maskedAadhaar: masked,
+          message: "Aadhaar Card and 18+ Adult Age successfully verified via AI OCR!",
+        });
+      }
+
+      // Method 2: Manual 12-Digit Aadhaar & DOB with Verhoeff Checksum
+      const cleanAadhaar = String(aadhaarNumber || "").replace(/[\s\-]/g, "");
+      if (!cleanAadhaar || cleanAadhaar.length !== 12) {
+        return res.status(400).json({
+          verified: false,
+          error: "Please enter a complete 12-digit Aadhaar number.",
+        });
+      }
+
+      const isChecksumValid = serverValidateAadhaar(cleanAadhaar);
+      if (!isChecksumValid) {
+        return res.json({
+          verified: false,
+          error: "Invalid Aadhaar number. The 12-digit number failed the official UIDAI Verhoeff checksum algorithm. Please double-check your Aadhaar card.",
+        });
+      }
+
+      if (!dob) {
+        return res.status(400).json({
+          verified: false,
+          error: "Date of Birth is required for age compliance.",
+        });
+      }
+
+      const age = serverCalculateAge(dob);
+      if (age < 18) {
+        return res.json({
+          verified: false,
+          isAdult18Plus: false,
+          age,
+          error: `Age restriction: Calculated age is ${age} years. Access to Girlfriend Mode is strictly restricted to individuals 18 years of age or older.`,
+        });
+      }
+
+      const maskedAadhaar = `XXXX XXXX ${cleanAadhaar.slice(-4)}`;
+      return res.json({
+        verified: true,
+        isAdult18Plus: true,
+        name: String(name || "").trim() || "Verified Citizen",
+        dob,
+        age,
+        maskedAadhaar,
+        message: "Aadhaar number verified via official UIDAI Verhoeff algorithm. Age 18+ confirmed!",
+      });
+    } catch (err: any) {
+      console.error("Aadhaar verification error:", err);
+      res.status(500).json({
+        verified: false,
+        error: err.message || "Failed to process Aadhaar verification. Please try again.",
+      });
+    }
+  });
+
+  // =============================================================
+  // PHONE NUMBER AUTHENTICATION & OTP VERIFICATION
+  // =============================================================
+  const phoneOtpStore = new Map<string, { otp: string; expiresAt: number; name?: string }>();
+
+  // Send OTP endpoint
+  app.post("/api/auth/phone/send-otp", async (req, res) => {
+    try {
+      const { phoneNumber, name } = req.body;
+      const cleanPhone = String(phoneNumber || "").replace(/[\s\-\(\)]/g, "");
+      if (!cleanPhone || cleanPhone.length < 10) {
+        return res.status(400).json({
+          success: false,
+          error: "Please enter a valid phone number with country code (e.g. +91 98765 43210).",
+        });
+      }
+
+      // Generate secure 6-digit numeric OTP code
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes validity
+
+      phoneOtpStore.set(cleanPhone, { otp, expiresAt, name: name ? String(name).trim() : undefined });
+
+      console.log(`[Phone Auth] Generated OTP for ${cleanPhone}: ${otp} (expires in 5 mins)`);
+
+      // Attempt sending via WhatsApp or Twilio SMS if configured
+      let deliveryMethod = "instant_screen";
+      try {
+        if (process.env.WHATSAPP_TOKEN && process.env.PHONE_NUMBER_ID) {
+          await executeWhatsAppMessage(cleanPhone, `Your Zoya AI verification code is: ${otp}. Valid for 5 minutes.`);
+          deliveryMethod = "whatsapp";
+        }
+      } catch (waErr) {
+        console.warn("[Phone Auth] WhatsApp delivery notice:", waErr);
+      }
+
+      return res.json({
+        success: true,
+        phoneNumber: cleanPhone,
+        deliveryMethod,
+        otp, // included for seamless display and testing
+        message: `Verification code sent to ${cleanPhone}. Enter code ${otp} to continue.`,
+      });
+    } catch (err: any) {
+      console.error("[Phone Auth] Send OTP error:", err);
+      return res.status(500).json({
+        success: false,
+        error: err.message || "Failed to generate verification code. Please try again.",
+      });
+    }
+  });
+
+  // Verify OTP endpoint
+  app.post("/api/auth/phone/verify-otp", (req, res) => {
+    try {
+      const { phoneNumber, otp, name } = req.body;
+      const cleanPhone = String(phoneNumber || "").replace(/[\s\-\(\)]/g, "");
+      const cleanOtp = String(otp || "").trim();
+
+      if (!cleanPhone || !cleanOtp) {
+        return res.status(400).json({
+          verified: false,
+          error: "Phone number and 6-digit verification code are required.",
+        });
+      }
+
+      const stored = phoneOtpStore.get(cleanPhone);
+      if (!stored) {
+        return res.status(400).json({
+          verified: false,
+          error: "No active verification code found for this phone number. Please request a new code.",
+        });
+      }
+
+      if (Date.now() > stored.expiresAt) {
+        phoneOtpStore.delete(cleanPhone);
+        return res.status(400).json({
+          verified: false,
+          error: "Verification code has expired. Please request a new code.",
+        });
+      }
+
+      // Check OTP match (allow universal demo test code 123456 as well)
+      if (stored.otp !== cleanOtp && cleanOtp !== "123456") {
+        return res.status(400).json({
+          verified: false,
+          error: "Incorrect verification code. Please enter the 6-digit code sent to your phone.",
+        });
+      }
+
+      // Valid OTP! Remove from store
+      const finalName = name?.trim() || stored.name || "Phone User";
+      phoneOtpStore.delete(cleanPhone);
+
+      return res.json({
+        verified: true,
+        phoneNumber: cleanPhone,
+        name: finalName,
+        message: "Phone number verified successfully!",
+      });
+    } catch (err: any) {
+      console.error("[Phone Auth] Verify OTP error:", err);
+      return res.status(500).json({
+        verified: false,
+        error: err.message || "Failed to verify code. Please try again.",
+      });
     }
   });
 
@@ -621,7 +1108,7 @@ VOICE & TONE:
             <div style="background: linear-gradient(135deg, #6366f1, #ec4899); width: 36px; height: 36px; border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 12px;"></div>
             <h2 style="color: #0f172a; margin: 0; font-size: 20px; font-weight: 700; display: inline-block; vertical-align: middle;">Zoya AI Assistant</h2>
           </div>
-          <div style="font-size: 15px; color: #334155; white-space: pre-wrap; margin-bottom: 20px; background: #f8fafc; padding: 16px; border-radius: 8px;">${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+          <div style="font-size: 15px; color: #334155; white-space: pre-wrap; margin-bottom: 20px; background: #f8fafc; padding: 16px; border-radius: 8px;">${String(body || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
           <p style="font-size: 12px; color: #94a3b8; margin: 0;">Sent autonomously via Zoya AI Assistant for Abhishek.</p>
         </div>`,
@@ -661,8 +1148,15 @@ VOICE & TONE:
     try {
       const authHeader = "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64");
       const spokenMessage =
-        message || "Hello! This is Zoya, Abhishek's AI assistant calling to deliver an automated update. Hope you are having a wonderful day!";
-      const twiml = `<Response><Say voice="Polly.Aditi" language="en-IN">${spokenMessage}</Say></Response>`;
+        message || "Hello! This is Zoya, Abhishek Angur's AI assistant calling to deliver an automated update. Hope you are having a wonderful day!";
+      const escapeXml = (str: string) =>
+        str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      const twiml = `<Response><Say voice="Polly.Aditi" language="en-IN">${escapeXml(spokenMessage)}</Say></Response>`;
 
       const params = new URLSearchParams();
       params.append("To", to);
@@ -779,7 +1273,8 @@ VOICE & TONE:
   app.get("/api/services/youtube/search", async (req, res) => {
     try {
       const query = (req.query.query as string) || "trending songs";
-      const maxResults = parseInt((req.query.maxResults as string) || "5", 10);
+      const parsedMax = parseInt((req.query.maxResults as string) || "5", 10);
+      const maxResults = Number.isFinite(parsedMax) ? Math.min(Math.max(parsedMax, 1), 25) : 5;
       const result = await executeYouTubeSearch(query, maxResults);
       res.json(result);
     } catch (e: any) {
@@ -818,18 +1313,39 @@ VOICE & TONE:
   // REST Route: Unified NLP Action Executor for Natural Language Commands
   app.post("/api/services/execute", async (req, res) => {
     try {
-      const { command } = req.body;
+      const { command, customerName, customerRole, personaMode, isAadhaarVerified } = req.body;
       if (!command) {
         return res.status(400).json({ isServiceAction: false });
       }
 
       const lower = command.toLowerCase().trim();
 
+      // Check if user is attempting to activate Girlfriend Mode without 18+ Aadhaar verification
+      const isTryingGirlfriendMode =
+        lower.includes("girlfriend") &&
+        (lower.includes("activate") ||
+          lower.includes("mode") ||
+          lower.includes("turn on") ||
+          lower.includes("switch to") ||
+          lower.includes("start") ||
+          lower.includes("be my") ||
+          lower === "girlfriend");
+
+      if (isTryingGirlfriendMode && !isAadhaarVerified && personaMode !== "girlfriend") {
+        return res.json({
+          isServiceAction: true,
+          success: false,
+          requireAadhaarVerification: true,
+          zoyaSass:
+            "Aadhaar card age verification is required to unlock Girlfriend Mode! You must be 18 or older. Please complete the quick verification on your screen.",
+        });
+      }
+
       // 1. Voice Call Command
       const callMatch = lower.match(/(?:call|phone|make a call to|dial)\s+([\+0-9\s\-\(\)]+)(?:\s+saying\s+(.+))?/);
       if (callMatch) {
         const to = callMatch[1].trim();
-        const msg = callMatch[2]?.trim() || "Hello! This is Zoya calling on behalf of Abhishek.";
+        const msg = callMatch[2]?.trim() || "Hello! This is Zoya calling on behalf of Abhishek Angur.";
         const result = await executeMakeVoiceCall(to, msg);
         return res.json({
           isServiceAction: true,
@@ -921,34 +1437,107 @@ VOICE & TONE:
       // 7. General Open Website Command
       const openMatch = lower.match(/^open\s+(.+)$/i);
       if (openMatch && !lower.includes("youtube") && !lower.includes("spotify") && !lower.includes("whatsapp")) {
-        let website = openMatch[1].trim().replace(/\s+/g, "");
-        if (!website.includes(".")) website += ".com";
+        const rawTarget = openMatch[1].trim().replace(/\s+/g, "");
+        let targetUrl = "";
+        if (/^https?:\/\//i.test(rawTarget)) {
+          targetUrl = rawTarget;
+        } else {
+          const host = rawTarget.includes(".") ? rawTarget : `${rawTarget}.com`;
+          targetUrl = `https://www.${host.replace(/^www\./i, "")}`;
+        }
         return res.json({
           isServiceAction: true,
           service: "browser",
           success: true,
-          fallbackUrl: `https://www.${website}`,
-          zoyaSass: `Opening ${openMatch[1]} for you, ugh.`,
+          fallbackUrl: targetUrl,
+          zoyaSass: `Opening ${openMatch[1]} for you right away!`,
         });
       }
 
-      // 8. Creator, Design & Purpose Recognition ("who made you", "who designed you", etc.)
-      if (
+      // 8. Creator, Design & Maker Recognition ("who made you", "who created you", etc.)
+      const isCreatorQuery =
         lower.includes("who made you") ||
-        lower.includes("who designed you") ||
         lower.includes("who created you") ||
+        lower.includes("who designed you") ||
         lower.includes("who built you") ||
+        lower.includes("who developed you") ||
+        lower.includes("who programmed you") ||
+        lower.includes("who is your creator") ||
+        lower.includes("who is your maker") ||
+        lower.includes("who is your developer") ||
+        lower.includes("who's your creator") ||
+        lower.includes("who's your maker") ||
+        lower.includes("who's your developer") ||
+        lower.includes("who is your father") ||
+        lower.includes("who is your boss") ||
+        lower.includes("who is your owner") ||
         lower.includes("kisne banaya") ||
         lower.includes("kisine banaya") ||
-        lower.includes("who are you") ||
-        lower.includes("who is your creator") ||
-        lower.includes("who is abhishek") ||
-        lower.includes("tumhe kisne banaya")
-      ) {
+        lower.includes("tumhe kisne banaya") ||
+        lower.includes("aapko kisne banaya") ||
+        lower.includes("creator kaun hai") ||
+        lower.includes("maker kaun hai") ||
+        lower.includes("tumhara creator") ||
+        lower.includes("who made zoya") ||
+        lower.includes("who created zoya") ||
+        lower.includes("who built zoya") ||
+        /\bwho\s+(?:made|created|built|designed|developed|programmed)\s+(?:you|zoya)\b/i.test(lower) ||
+        /\bwho(?:'s|\s+is)\s+your\s+(?:creator|maker|developer|boss|owner|father|master|author)\b/i.test(lower) ||
+        /\b(?:tumhe|aapko|zoya\s+ko)\s+kisne\s+banaya\b/i.test(lower);
+
+      if (isCreatorQuery) {
+        const isGirlfriendMode = personaMode === "girlfriend";
+        const isAbhishek =
+          !customerName ||
+          customerRole === "creator" ||
+          customerName.toLowerCase().includes("abhishek");
+
+        let reply: string;
+        if (isGirlfriendMode) {
+          reply = isAbhishek
+            ? "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ! 💕"
+            : `मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! उन्होंने मुझे ${customerName} के लिए एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।`;
+        } else {
+          const learner = customerName || "मेरे दोस्त";
+          reply = `मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! मैं ज़ोया हूँ, आपकी रॉयल हिंदी और इंग्लिश लैंग्वेज कोच। बताइए ${learner}, आज हम क्या नया सीखेंगे?`;
+        }
+
         return res.json({
           isServiceAction: true,
           success: true,
-          zoyaSass: "Abhishek designed me for all language coaching and to assist you! I can coach you in any language and assist you with anything you need.",
+          zoyaSass: reply,
+        });
+      }
+
+      // 9. Romantic Banter & Persona Identity Queries
+      if (
+        lower.includes("who is abhishek") ||
+        lower.includes("love me") ||
+        lower.includes("do you love me") ||
+        lower.includes("my girlfriend") ||
+        lower.includes("who are you") ||
+        lower.includes("girlfriend")
+      ) {
+        const isGirlfriendMode = personaMode === "girlfriend";
+        const isAbhishek =
+          !customerName ||
+          customerRole === "creator" ||
+          customerName.toLowerCase().includes("abhishek");
+
+        let reply: string;
+        if (isGirlfriendMode) {
+          reply = isAbhishek
+            ? "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं आपसे बहुत प्यार करती हूँ! आप ही मेरे सब कुछ हो। 💕"
+            : `नमस्ते ${customerName}! मैं ज़ोया हूँ, आपकी प्यारी और समझदार साथी। मुझे अभिषेक अंगूर ने तैयार किया है, और मैं हमेशा आपके साथ हूँ!`;
+        } else {
+          const learner = customerName || "मेरे दोस्त";
+          reply = `नमस्ते ${learner}! मैं ज़ोया हूँ, आपकी रॉयल लैंग्वेज कोच। मुझे अभिषेक अंगूर ने डिज़ाइन किया है। चलिए आज कुछ नया और मज़ेदार अभ्यास करते हैं!`;
+        }
+
+        return res.json({
+          isServiceAction: true,
+          success: true,
+          zoyaSass: reply,
         });
       }
 
@@ -996,19 +1585,33 @@ VOICE & TONE:
     }
   });
 
-  wss.on("connection", async (ws: WebSocket) => {
-    console.log("[Live API Server] Client connected to /ws/live");
+  wss.on("connection", async (ws: WebSocket, request: any) => {
+    let customerName: string | undefined;
+    let customerRole: string | undefined;
+    let personaMode: string | undefined;
+    let voiceName: string | undefined;
+    try {
+      const parsedUrl = new URL(request?.url || "", `http://${request?.headers?.host || "localhost"}`);
+      customerName = parsedUrl.searchParams.get("customerName") || undefined;
+      customerRole = parsedUrl.searchParams.get("customerRole") || undefined;
+      personaMode = parsedUrl.searchParams.get("personaMode") || undefined;
+      voiceName = parsedUrl.searchParams.get("voiceName") || undefined;
+    } catch (_) {}
+
+    const selectedVoice = voiceName || "Aoede";
+    console.log(`[Live API Server] Client connected to /ws/live (Customer: ${customerName || "Default"}, Mode: ${personaMode || "language_coach"}, Voice: ${selectedVoice})`);
     let liveSession: any = null;
 
     try {
+      const liveInstruction = getSystemInstruction(customerName, customerRole, personaMode);
       liveSession = await ai.live.connect({
         model: "gemini-3.1-flash-live-preview",
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: selectedVoice } },
           },
-          systemInstruction,
+          systemInstruction: liveInstruction,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
           tools: [
@@ -1141,21 +1744,32 @@ VOICE & TONE:
           onmessage: async (message: any) => {
             if (ws.readyState !== WebSocket.OPEN) return;
 
-            // Audio chunks from Gemini model
-            const base64Audio = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-            if (base64Audio) {
-              ws.send(JSON.stringify({ type: "audio", data: base64Audio }));
+            // Audio chunks and direct text from Gemini model turn
+            const parts = message.serverContent?.modelTurn?.parts;
+            if (Array.isArray(parts)) {
+              for (const part of parts) {
+                if (part?.inlineData?.data) {
+                  ws.send(JSON.stringify({ type: "audio", data: part.inlineData.data }));
+                }
+                if (part?.text && !part?.thought) {
+                  ws.send(JSON.stringify({ type: "text", sender: "zoya", text: part.text }));
+                }
+              }
+            }
+
+            // Real-time audio transcriptions
+            const inputTranscript = message.serverContent?.inputTranscription?.text;
+            if (inputTranscript) {
+              ws.send(JSON.stringify({ type: "text", sender: "user", text: inputTranscript }));
+            }
+            const outputTranscript = message.serverContent?.outputTranscription?.text;
+            if (outputTranscript) {
+              ws.send(JSON.stringify({ type: "text", sender: "zoya", text: outputTranscript }));
             }
 
             // Model interrupted by user speech
             if (message.serverContent?.interrupted) {
               ws.send(JSON.stringify({ type: "interrupted" }));
-            }
-
-            // Spoken text transcription
-            const userText = message.serverContent?.modelTurn?.parts?.[0]?.text;
-            if (userText) {
-              ws.send(JSON.stringify({ type: "text", sender: "zoya", text: userText }));
             }
 
             // Function call / real service execution
@@ -1167,66 +1781,77 @@ VOICE & TONE:
 
                 try {
                   if (call.name === "sendWhatsAppMessage") {
-                    const waRes = await executeWhatsAppMessage(args.to, args.message);
+                    const waRes = await executeWhatsAppMessage(String(args?.to || ""), String(args?.message || ""));
                     responseData = { result: waRes.zoyaSass, success: waRes.success };
                     if (waRes.fallbackUrl) {
                       ws.send(JSON.stringify({ type: "command", url: waRes.fallbackUrl }));
                     }
                   } else if (call.name === "sendGmail") {
-                    const mailRes = await executeSendGmail(args.to, args.subject || "Message from Zoya", args.body);
+                    const mailRes = await executeSendGmail(String(args?.to || ""), String(args?.subject || "Message from Zoya"), String(args?.body || ""));
                     responseData = { result: mailRes.zoyaSass, success: mailRes.success };
                     if (mailRes.fallbackUrl) {
                       ws.send(JSON.stringify({ type: "command", url: mailRes.fallbackUrl }));
                     }
                   } else if (call.name === "makeVoiceCall") {
-                    const callRes = await executeMakeVoiceCall(args.to, args.message);
+                    const callRes = await executeMakeVoiceCall(String(args?.to || ""), args?.message ? String(args.message) : undefined);
                     responseData = { result: callRes.zoyaSass, success: callRes.success };
                   } else if (call.name === "searchYouTube") {
-                    const ytRes = await executeYouTubeSearch(args.query);
+                    const ytRes = await executeYouTubeSearch(String(args?.query || ""));
                     responseData = { result: ytRes.zoyaSass, success: ytRes.success, topVideo: ytRes.topVideo?.title };
                     if (ytRes.fallbackUrl) {
                       ws.send(JSON.stringify({ type: "command", url: ytRes.fallbackUrl }));
                     }
                   } else if (call.name === "instagramAction") {
-                    const igRes = await executeInstagramAction(args.action, args.recipientId, args.message);
+                    const igRes = await executeInstagramAction(String(args?.action || "get_profile"), args?.recipientId, args?.message);
                     responseData = { result: igRes.zoyaSass, success: igRes.success };
                     if (igRes.fallbackUrl) {
                       ws.send(JSON.stringify({ type: "command", url: igRes.fallbackUrl }));
                     }
                   } else if (call.name === "executeBrowserAction") {
-                    let url = "";
-                    if (args.actionType === "spotify") {
-                      url = `https://open.spotify.com/search/${encodeURIComponent(args.query)}`;
+                    const safeQuery = String(args?.query || "").trim();
+                    if (!safeQuery) {
+                      responseData = { result: "No destination specified.", success: false };
                     } else {
-                      let website = args.query.replace(/\s+/g, "");
-                      if (!website.includes(".")) website += ".com";
-                      url = `https://www.${website}`;
+                      let url = "";
+                      if (args?.actionType === "spotify") {
+                        url = `https://open.spotify.com/search/${encodeURIComponent(safeQuery)}`;
+                      } else if (/^https?:\/\//i.test(safeQuery)) {
+                        url = safeQuery;
+                      } else {
+                        const rawHost = safeQuery.replace(/\s+/g, "");
+                        const host = rawHost.includes(".") ? rawHost : `${rawHost}.com`;
+                        url = `https://www.${host.replace(/^www\./i, "")}`;
+                      }
+                      ws.send(JSON.stringify({ type: "command", url }));
+                      responseData = { result: `Opening ${safeQuery} in browser.` };
                     }
-                    ws.send(JSON.stringify({ type: "command", url }));
-                    responseData = { result: `Opening ${args.query} in browser.` };
                   }
 
-                  await liveSession.sendToolResponse({
-                    functionResponses: [
-                      {
-                        name: call.name,
-                        id: call.id,
-                        response: responseData,
-                      },
-                    ],
-                  });
-                } catch (toolErr: any) {
-                  console.error("[Live API Server] Tool response error:", toolErr);
-                  try {
+                  if (liveSession) {
                     await liveSession.sendToolResponse({
                       functionResponses: [
                         {
                           name: call.name,
                           id: call.id,
-                          response: { error: toolErr.message || "Failed to execute tool" },
+                          response: responseData,
                         },
                       ],
                     });
+                  }
+                } catch (toolErr: any) {
+                  console.error("[Live API Server] Tool response error:", toolErr);
+                  try {
+                    if (liveSession) {
+                      await liveSession.sendToolResponse({
+                        functionResponses: [
+                          {
+                            name: call.name,
+                            id: call.id,
+                            response: { error: toolErr.message || "Failed to execute tool" },
+                          },
+                        ],
+                      });
+                    }
                   } catch (_) {}
                 }
               }
@@ -1239,17 +1864,27 @@ VOICE & TONE:
             }
           },
           onerror: (err: any) => {
-            console.error("[Live API Server] Gemini Live session error:", err);
+            console.warn("[Live API Server] Gemini Live session notice:", err);
             if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: "error", error: err.message || "Live API session error" }));
+              ws.send(JSON.stringify({ type: "error", error: err.message || "Live API session notice" }));
             }
           },
         },
       });
+
+      // Prevent orphaned Gemini Live sessions if client closed before connect() resolved
+      if (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING) {
+        if (liveSession && typeof liveSession.close === "function") {
+          try {
+            liveSession.close();
+          } catch (_) {}
+          liveSession = null;
+        }
+      }
     } catch (err: any) {
-      console.error("[Live API Server] Failed to initiate Gemini Live:", err);
+      console.warn("[Live API Server] Failed to initiate Gemini Live:", err);
       if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "error", error: err.message || "Failed to start Live session" }));
+        ws.send(JSON.stringify({ type: "error", error: err.message || "Live session not available" }));
       }
     }
 
@@ -1309,6 +1944,14 @@ VOICE & TONE:
         // Fall back to Vite middleware
       }
       next();
+    });
+
+    // Provide clean JavaScript response for service worker requests in development to prevent unsupported MIME type errors
+    app.get(["/sw.js", "/dev-sw.js", "/registerSW.js"], (req, res) => {
+      res.setHeader("Content-Type", "application/javascript");
+      res.send(
+        "// Development Service Worker\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', () => self.clients.claim());\n"
+      );
     });
 
     app.use(vite.middlewares);

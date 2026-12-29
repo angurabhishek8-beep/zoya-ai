@@ -3,9 +3,10 @@ import { motion } from "motion/react";
 
 interface VoiceWaveformProps {
   state: "idle" | "listening" | "processing" | "speaking";
+  audioLevel?: number;
 }
 
-export default function VoiceWaveform({ state }: VoiceWaveformProps) {
+export default function VoiceWaveform({ state, audioLevel = 0 }: VoiceWaveformProps) {
   // 9 soundwave bars with distinct rhythmic frequencies
   const bars = [0.4, 0.7, 1.0, 0.6, 0.9, 0.5, 0.8, 1.0, 0.4];
 
@@ -16,9 +17,9 @@ export default function VoiceWaveform({ state }: VoiceWaveformProps) {
       case "processing":
         return "bg-gradient-to-t from-sky-600 via-cyan-400 to-blue-300";
       case "speaking":
-        return "bg-gradient-to-t from-pink-600 via-rose-400 to-purple-400";
+        return "bg-gradient-to-t from-rose-500 via-pink-400 to-amber-300";
       default:
-        return "bg-white/25";
+        return "bg-white/20";
     }
   };
 
@@ -29,11 +30,13 @@ export default function VoiceWaveform({ state }: VoiceWaveformProps) {
       case "processing":
         return 0.8 + (index % 3) * 0.15;
       case "speaking":
-        return 0.4 + (index % 3) * 0.1;
+        return 0.28 + (index % 3) * 0.08;
       default:
         return 1.8 + (index % 3) * 0.2;
     }
   };
+
+  const dynamicSpeechScale = Math.max(0.4, Math.min(1.8, 0.5 + audioLevel * 2.8));
 
   const getScaleYRange = (multiplier: number) => {
     switch (state) {
@@ -42,7 +45,13 @@ export default function VoiceWaveform({ state }: VoiceWaveformProps) {
       case "processing":
         return [0.3, 0.6 * multiplier, 0.4, 0.7 * multiplier, 0.3];
       case "speaking":
-        return [0.2, 1.2 * multiplier, 0.4, 1.0 * multiplier, 0.2];
+        return [
+          0.2,
+          1.2 * multiplier * dynamicSpeechScale,
+          0.35,
+          1.0 * multiplier * dynamicSpeechScale,
+          0.2,
+        ];
       default:
         return [0.2, 0.35 * multiplier, 0.2];
     }

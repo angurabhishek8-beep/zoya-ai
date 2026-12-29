@@ -23,6 +23,7 @@ export interface ServiceExecutionResult {
   zoyaSass?: string;
   fallbackUrl?: string;
   error?: string;
+  requireAadhaarVerification?: boolean;
   data?: any;
   videos?: Array<{
     id: string;
@@ -40,25 +41,31 @@ export async function fetchServicesStatus(): Promise<ServicesStatusMap | null> {
     if (!res.ok) return null;
     return await res.json();
   } catch (e) {
-    console.error("Failed to fetch services status:", e);
+    console.warn("Failed to fetch services status:", e);
     return null;
   }
 }
 
 // Unified NLP command execution on server
-export async function executeServerCommand(command: string): Promise<ServiceExecutionResult> {
+export async function executeServerCommand(
+  command: string,
+  customerName?: string,
+  customerRole?: string,
+  personaMode?: "girlfriend" | "language_coach",
+  isAadhaarVerified?: boolean
+): Promise<ServiceExecutionResult> {
   try {
     const res = await fetch("/api/services/execute", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command }),
+      body: JSON.stringify({ command, customerName, customerRole, personaMode, isAadhaarVerified }),
     });
     if (!res.ok) {
       throw new Error(`Server returned ${res.status}`);
     }
     return await res.json();
   } catch (e: any) {
-    console.error("Failed to execute service command on server:", e);
+    console.warn("Failed to execute service command on server:", e);
     return {
       isServiceAction: false,
       error: e.message,
@@ -202,7 +209,7 @@ export function processCommand(command: string): {
     const number = waMatch[1].replace(/\s+/g, "");
     const message = encodeURIComponent(waMatch[2]?.trim() || "Hey");
     return {
-      action: `Sending your WhatsApp message to ${number}! Let's hope they reply, Abhishek.`,
+      action: `Sending your WhatsApp message to ${number}! Let's hope they reply, Abhishek Angur.`,
       url: `https://web.whatsapp.com/send?phone=${number}&text=${message}`,
       isBrowserAction: true,
       serviceType: "whatsapp",

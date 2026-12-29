@@ -43,7 +43,7 @@ if (hasConfig) {
     isMock = false;
     console.log("Firebase initialized successfully with credentials.");
   } catch (error) {
-    console.error("Firebase init failed: Falling back to secure local emulation.", error);
+    console.warn("Firebase init notice: Falling back to secure local emulation.", error);
     isMock = true;
   }
 } else {
@@ -110,13 +110,32 @@ class MockAuth {
 }
 
 class MockFirestore {
-  // LocalStorage Mock
   addDoc(collName: string, data: any) {
     const key = `mock_firestore_${collName}`;
     const items = this.getItems(collName);
-    const newDoc = { id: Math.random().toString(36).substring(2, 11), ...data, createdAt: new Date().toISOString() };
+    const sanitizedUrl = typeof data?.url === "string" && data.url.startsWith("blob:") ? "" : data?.url;
+    const newDoc = {
+      id: Math.random().toString(36).substring(2, 11),
+      ...data,
+      ...(sanitizedUrl !== undefined ? { url: sanitizedUrl } : {}),
+      createdAt: new Date().toISOString(),
+    };
     items.push(newDoc);
-    localStorage.setItem(key, JSON.stringify(items));
+    try {
+      localStorage.setItem(key, JSON.stringify(items));
+    } catch {
+      // Prune oldest items until the new record fits inside localStorage quota
+      while (items.length > 1) {
+        items.shift();
+        try {
+          localStorage.setItem(key, JSON.stringify(items));
+          return newDoc;
+        } catch {
+          // continue pruning
+        }
+      }
+      console.warn("[Local Vault] Record too large for browser storage quota; kept in memory for this session.");
+    }
     return newDoc;
   }
 
@@ -216,7 +235,7 @@ export const getDocuments = async (collName: string, userId?: string) => {
       }
       return results;
     } catch (e) {
-      console.error("Firestore read error, falling back to read local mock", e);
+      console.warn("Firestore read notice, falling back to read local mock", e);
       const constraints = userId ? [{ type: "where", field: "userId", op: "==", val: userId }] : [];
       return mockDbInstance.query(collName, ...constraints);
     }

@@ -13,6 +13,9 @@ import {
   Zap,
   Check,
   AudioWaveform,
+  Heart,
+  Lock,
+  ShieldCheck,
 } from "lucide-react";
 import { getZoyaAudio } from "../services/geminiService";
 import { playPCM, speakFallback, stopActiveAudio } from "../utils/audioUtils";
@@ -26,29 +29,34 @@ interface SettingsModalProps {
   onVoiceNameChange: (newVoice: string) => void;
   sassyLevel: string;
   onSassyLevelChange: (newLevel: string) => void;
+  girlfriendMode?: boolean;
+  onToggleGirlfriendMode?: () => void;
+  isAadhaarVerified?: boolean;
+  onOpenAadhaarModal?: () => void;
 }
 
 const PRESET_PITCHES = [
-  { value: 0.8, label: "Deadpan Sarcasm", badge: "0.80x", desc: "Dry, slow-burn roasts & unbothered attitude" },
-  { value: 1.0, label: "Classic Zoya", badge: "1.00x", desc: "Balanced intelligence, playful wit & natural rhythm" },
-  { value: 1.15, label: "Spicy Sassy", badge: "1.15x", desc: "High nakhre, energetic banter & sharp comebacks" },
-  { value: 1.35, label: "Drama Queen", badge: "1.35x", desc: "Full Bollywood hyper-drama & maximum attitude!" },
+  { value: 0.94, label: "Soft & Cozy", badge: "0.94x", desc: "Gentle, intimate & calming real-woman tone" },
+  { value: 1.0, label: "Real Woman", badge: "1.00x", desc: "Natural, warm & effortlessly lifelike cadence" },
+  { value: 1.04, label: "Cute & Sweet", badge: "1.04x", desc: "Light smiling bounce & affectionate warmth" },
+  { value: 1.1, label: "Bubbly & Playful", badge: "1.10x", desc: "Cheerful, lively energy & sweet giggles" },
 ];
 
 const PREVIEW_LINES = [
-  "Arey wah! Itna attitude sambhal paoge? Sassy pitch ekdum on point hai!",
-  "Abhishek, dekh rahe ho? Ek slider hilate hi mera nakhra double ho gaya!",
-  "Excuse me? Tumhe kya laga mai boring assistant jaisi bolungi? Kabhi nahi!",
-  "Pitch check 1, 2, 3! Sassy level out of control, ab bolo kya kaam hai?",
-  "Arey Daya, kuch toh gadbad hai! Itni sassy awaz pehle kyu nahi suni?",
+  "Heyyy! It's so nice to hear your voice... tell me, how's your day going?",
+  "Aww, you're so sweet! Hmm... does my voice sound softer and more real now?",
+  "Suno na... I was just thinking about you! Did you smile today?",
+  "Ooh, I love this tone! It feels so warm and cozy, like we're really chatting face to face.",
+  "Acha, tell me something fun! I'm all ears, and I promise I'm smiling right now.",
 ];
 
 const VOICES = [
-  { id: "Kore", label: "Kore", desc: "Dynamic & Expressive (Zoya Original)" },
-  { id: "Aoede", label: "Aoede", desc: "Melodic, Bright & Charming" },
-  { id: "Puck", label: "Puck", desc: "Playful & Mischievous" },
-  { id: "Fenrir", label: "Fenrir", desc: "Crisp, Sharp & Bold" },
-  { id: "Charon", label: "Charon", desc: "Deep & Mysterious" },
+  { id: "Aoede", label: "Aoede", desc: "Sweet, Bright & Melodic (Recommended · Real Woman)" },
+  { id: "Leda", label: "Leda", desc: "Cute, Youthful & Warm" },
+  { id: "Zephyr", label: "Zephyr", desc: "Soft, Airy & Intimate" },
+  { id: "Callirrhoe", label: "Callirrhoe", desc: "Silky, Gentle & Caring" },
+  { id: "Kore", label: "Kore", desc: "Classic, Warm & Expressive" },
+  { id: "Puck", label: "Puck", desc: "Playful & Cheerful" },
 ];
 
 export default function SettingsModal({
@@ -60,6 +68,10 @@ export default function SettingsModal({
   onVoiceNameChange,
   sassyLevel,
   onSassyLevelChange,
+  girlfriendMode,
+  onToggleGirlfriendMode,
+  isAadhaarVerified = false,
+  onOpenAadhaarModal,
 }: SettingsModalProps) {
   const [isPlayingTest, setIsPlayingTest] = useState(false);
   const [currentTestLine, setCurrentTestLine] = useState("");
@@ -78,50 +90,50 @@ export default function SettingsModal({
 
   if (!isOpen) return null;
 
-  // Determine current attitude flavor based on pitch
+  // Determine current vocal flavor based on pitch
   const getAttitudeTag = (val: number) => {
-    if (val < 0.85) {
+    if (val < 0.90) {
       return {
-        title: "Deadpan Sarcasm",
-        tag: "Low Pitch",
+        title: "Velvet & Calm",
+        tag: "Low Soft",
         color: "text-amber-400 bg-amber-500/10 border-amber-500/30",
         barColor: "from-blue-600 to-indigo-600",
-        description: "Dry, unflappable, deadpan roasts with deep comedic timing.",
+        description: "Deep, soothing, unhurried tone with gentle warmth.",
       };
     }
-    if (val < 0.96) {
+    if (val < 0.97) {
       return {
-        title: "Subtle Wit & Sultry",
-        tag: "Mellow Pitch",
+        title: "Soft & Cozy",
+        tag: "Intimate",
         color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
         barColor: "from-indigo-600 to-cyan-500",
-        description: "Composed, teasing wit with smooth undertones.",
+        description: "Gentle, comforting, and calming real-woman cadence.",
       };
     }
-    if (val <= 1.05) {
+    if (val <= 1.03) {
       return {
-        title: "Classic Zoya (Balanced)",
-        tag: "Natural Pitch",
+        title: "Real Woman (Balanced)",
+        tag: "Natural",
         color: "text-purple-400 bg-purple-500/10 border-purple-500/30",
         barColor: "from-cyan-500 to-violet-500",
-        description: "The signature mix of high intelligence and sharp playful roasts.",
+        description: "Natural, warm, and effortlessly lifelike human voice.",
       };
     }
-    if (val <= 1.2) {
+    if (val <= 1.12) {
       return {
-        title: "Tez & Nakhrewali (Spicy)",
-        tag: "High Sassy",
+        title: "Cute & Sweet",
+        tag: "Smiling",
         color: "text-pink-400 bg-pink-500/10 border-pink-500/30",
         barColor: "from-violet-500 to-pink-500",
-        description: "Sharper vocal bounce, animated banter, and dramatic punchlines.",
+        description: "Light smiling bounce, affectionate warmth, and cheerful energy.",
       };
     }
     return {
-      title: "Ultra Drama Queen",
-      tag: "Maximum Sassy",
+      title: "Bubbly & Playful",
+      tag: "Lively",
       color: "text-rose-400 bg-rose-500/10 border-rose-500/30",
       barColor: "from-pink-500 via-rose-500 to-amber-400",
-      description: "Hyper-expressive, maximum Bollywood sass and unstoppable attitude!",
+      description: "Bright, energetic, and playfully expressive delivery!",
     };
   };
 
@@ -143,8 +155,9 @@ export default function SettingsModal({
       setCurrentTestLine(line);
       setTestLineIndex((prev) => prev + 1);
 
-      // Try fetching audio from TTS service
-      const audioBase64 = await getZoyaAudio(line, voiceName);
+      // Try fetching expressive audio from TTS service
+      const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
+      const audioBase64 = await getZoyaAudio(line, voiceName, personaMode);
       if (audioBase64) {
         await playPCM(audioBase64, pitch);
       } else {
@@ -152,16 +165,16 @@ export default function SettingsModal({
         await speakFallback(line, pitch);
       }
     } catch (e) {
-      console.error("Test voice error:", e);
+      console.warn("Test voice notice:", e);
     } finally {
       setIsPlayingTest(false);
     }
   };
 
   const handleResetDefaults = () => {
-    onPitchChange(1.0);
-    onVoiceNameChange("Kore");
-    onSassyLevelChange("witty");
+    onPitchChange(1.02);
+    onVoiceNameChange("Aoede");
+    onSassyLevelChange("girlfriend");
   };
 
   return (
@@ -207,13 +220,96 @@ export default function SettingsModal({
             </button>
           </div>
 
+          {/* Persona Mode Switcher: Language Coach (Default) vs Girlfriend Mode */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/30 via-black/50 to-rose-950/20 border border-amber-400/35 space-y-3 shadow-inner">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-serif font-semibold text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles size={14} className="text-amber-400" /> AI Persona &amp; Interaction Mode
+              </span>
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                girlfriendMode
+                  ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                  : "bg-amber-400/20 text-amber-300 border-amber-400/40"
+              }`}>
+                {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Hindi Default)"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (girlfriendMode && onToggleGirlfriendMode) onToggleGirlfriendMode();
+                }}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                  !girlfriendMode
+                    ? "bg-gradient-to-r from-amber-500/25 to-yellow-500/15 border-amber-400/60 text-amber-100 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
+                    : "bg-black/40 border-white/10 text-white/60 hover:text-white hover:bg-black/60"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-serif font-bold">
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles size={13} className="text-amber-400" />
+                    Language Coaching (Hindi Default)
+                  </span>
+                  {!girlfriendMode && <Check size={14} className="text-amber-400" />}
+                </div>
+                <p className="text-[11px] text-amber-200/70 font-sans leading-relaxed">
+                  Converse in sweet Hindi by default, practice English &amp; Hindi fluency, grammar fixes, and dialogues.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!girlfriendMode) {
+                    if (!isAadhaarVerified && onOpenAadhaarModal) {
+                      onOpenAadhaarModal();
+                      return;
+                    }
+                    if (onToggleGirlfriendMode) onToggleGirlfriendMode();
+                  } else {
+                    if (onToggleGirlfriendMode) onToggleGirlfriendMode();
+                  }
+                }}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                  girlfriendMode
+                    ? "bg-gradient-to-r from-rose-950/70 via-pink-900/50 to-rose-950/70 border-rose-400/70 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.3)]"
+                    : "bg-black/40 border-white/10 text-white/60 hover:text-white hover:bg-black/60"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-serif font-bold">
+                  <span className="flex items-center gap-1.5">
+                    <Heart size={13} className="text-rose-400 fill-rose-400" />
+                    Girlfriend Mode
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {isAadhaarVerified ? (
+                      <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                        <ShieldCheck size={10} /> 18+
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-0.5">
+                        <Lock size={9} /> 18+ Aadhaar
+                      </span>
+                    )}
+                    {girlfriendMode && <Check size={14} className="text-rose-400" />}
+                  </div>
+                </div>
+                <p className="text-[11px] text-rose-200/70 font-sans leading-relaxed">
+                  Affectionate, sweet, and witty AI girlfriend with romantic banter and loving devotion.
+                </p>
+              </button>
+            </div>
+          </div>
+
           {/* MAIN SECTION: Voice Pitch & Sassy Tone Intensity Slider */}
           <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/10 rounded-2xl p-5 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Volume2 size={18} className="text-pink-400" />
                 <label htmlFor="pitch-slider" className="text-sm font-semibold tracking-wide text-white">
-                  Vocal Pitch & Sassy Intensity
+                  Vocal Warmth &amp; Pitch
                 </label>
               </div>
               <div className="flex items-center gap-2">
@@ -227,7 +323,7 @@ export default function SettingsModal({
             </div>
 
             <p className="text-xs text-white/60 leading-relaxed">
-              Adjust Zoya&apos;s vocal frequency and tempo. Elevating pitch sharpens her expressive Bollywood nakhre and sassy comeback punch, while dialing it down evokes deadpan, sarcastic comedy.
+              Tune Zoya&apos;s vocal warmth and melody. Slightly higher pitch brings out a cute, smiling, bubbly bounce, while lower values create a soft, cozy late-night voice.
             </p>
 
             {/* Slider with dynamic track gradient */}
@@ -251,9 +347,9 @@ export default function SettingsModal({
               </div>
 
               <div className="flex justify-between text-[10px] font-mono text-white/40 px-1">
-                <span>0.70x (Deep Sarcasm)</span>
-                <span>1.00x (Standard)</span>
-                <span>1.40x (Maximum Sassy)</span>
+                <span>0.70x (Velvet Low)</span>
+                <span>1.00x (Real Woman)</span>
+                <span>1.40x (Bubbly High)</span>
               </div>
             </div>
 
@@ -283,7 +379,7 @@ export default function SettingsModal({
 
             {/* Quick Preset Selector Buttons */}
             <div className="flex flex-col gap-1.5 pt-1">
-              <span className="text-[11px] font-medium text-white/50">Quick Sassy Presets:</span>
+              <span className="text-[11px] font-medium text-white/50">Quick Voice Presets:</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {PRESET_PITCHES.map((preset) => {
                   const isSelected = Math.abs(pitch - preset.value) < 0.03;
@@ -329,7 +425,7 @@ export default function SettingsModal({
                   ) : (
                     <>
                       <Play size={14} className="fill-current" />
-                      <span>Test Sassy Voice ({pitch.toFixed(2)}x Pitch)</span>
+                      <span>Preview Cute Voice ({pitch.toFixed(2)}x Pitch)</span>
                     </>
                   )}
                 </button>
@@ -390,20 +486,20 @@ export default function SettingsModal({
             </div>
           </div>
 
-          {/* TERTIARY SECTION: Sassy Quip Frequency / Attitude Flavor */}
+          {/* TERTIARY SECTION: Girlfriend & Persona Mode */}
           <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5 flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Zap size={16} className="text-cyan-400" />
-              <span className="text-sm font-semibold text-white">Banter & Roast Intensity</span>
+              <Heart size={16} className="text-pink-400" />
+              <span className="text-sm font-semibold text-white">Relationship & Persona Mode</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               {[
-                { id: "mild", label: "Mild & Polite", desc: "Gentle humor" },
-                { id: "witty", label: "Spicy & Sassy", desc: "Zoya standard" },
-                { id: "savage", label: "Maximum Savage", desc: "Unfiltered burns" },
+                { id: "girlfriend", label: "💖 Loving Girlfriend", desc: "Sweet, caring & romantic" },
+                { id: "witty", label: "🔥 Sassy Girlfriend", desc: "Playful teasing & wit" },
+                { id: "mild", label: "🌸 Calm Companion", desc: "Gentle & supportive" },
               ].map((lvl) => {
-                const isSelected = sassyLevel === lvl.id;
+                const isSelected = (sassyLevel || "girlfriend") === lvl.id;
                 return (
                   <button
                     key={lvl.id}
@@ -411,7 +507,7 @@ export default function SettingsModal({
                     onClick={() => onSassyLevelChange(lvl.id)}
                     className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-cyan-500/20 border-cyan-500/50 text-white"
+                        ? "bg-pink-500/20 border-pink-500/50 text-white shadow-lg shadow-pink-500/10"
                         : "bg-white/[0.03] border-white/5 hover:bg-white/[0.07] text-white/70"
                     }`}
                   >

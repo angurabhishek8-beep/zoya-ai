@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "CustomerUser": {
+      "title": "CustomerUser",
+      "description": "User profile for registered customers and creator",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "User's unique Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer's full name or preferred greeting name"
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer's email address"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "creator", "admin"],
+          "description": "Role determining access and assistant personality"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of account creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "CustomerInquiry": {
+      "title": "CustomerInquiry",
+      "description": "Customer inquiry and assistance history",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique inquiry ID"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "UID of customer"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Name of customer"
+        },
+        "query": {
+          "type": "string",
+          "description": "Customer inquiry text"
+        },
+        "response": {
+          "type": "string",
+          "description": "Zoya's response"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp"
+        }
+      },
+      "required": ["id", "customerId", "customerName", "query", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "CustomerUser",
+      "description": "Customer user profile documents"
+    },
+    "/users/{userId}/inquiries/{inquiryId}": {
+      "schema": "CustomerInquiry",
+      "description": "Customer assistance logs and conversation inquiries"
+    }
+  }
+}

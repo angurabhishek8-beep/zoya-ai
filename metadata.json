@@ -1,6 +1,6 @@
 {
   "name": "Remix Zoya - AI Voice Assistant v2.0",
-  "description": "A sassy, witty, and intelligent Indian female AI voice assistant.",
+  "description": "Zoya AI voice assistant with customer concierge login, personalized name assistance, and creator relationship modes.",
   "requestFramePermissions": [
     "microphone"
   ],

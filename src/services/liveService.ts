@@ -9,17 +9,28 @@ export class LiveSessionManager {
 
   // Audio playback state
   private playbackContext: AudioContext | null = null;
+  private playbackChain: AudioNode | null = null;
+  private silentGain: GainNode | null = null;
   private nextPlayTime: number = 0;
+  private activeSourceCount: number = 0;
   private isPlaying: boolean = false;
+  private isStopping: boolean = false;
   public isMuted: boolean = false;
   public voicePitch: number = 1.0;
 
   public onStateChange: (state: "idle" | "listening" | "processing" | "speaking") => void = () => {};
   public onMessage: (sender: "user" | "zoya", text: string) => void = () => {};
   public onCommand: (url: string) => void = () => {};
+  public onClose: () => void = () => {};
 
-  async start() {
+  async start(
+    customerName?: string,
+    customerRole?: string,
+    personaMode?: "girlfriend" | "language_coach",
+    voiceName: string = "Aoede"
+  ) {
     try {
+      this.isStopping = false;
       this.onStateChange("processing");
 
       // Initialize Audio Contexts for Recording & Playback
@@ -41,9 +52,15 @@ export class LiveSessionManager {
       this.source = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
 
-      // Connect to Server-Side Gemini Live WebSocket Proxy
+      // Connect to Server-Side Gemini Live WebSocket Proxy with customer, mode, and voice context
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/ws/live`;
+      const params = new URLSearchParams();
+      if (customerName) params.set("customerName", customerName);
+      if (customerRole) params.set("customerRole", customerRole);
+      if (personaMode) params.set("personaMode", personaMode);
+      if (voiceName) params.set("voiceName", voiceName);
+      const queryString = params.toString() ? `?${params.toString()}` : "";
+      const wsUrl = `${protocol}//${window.location.host}/ws/live${queryString}`;
       console.log("[Live Client] Connecting to server Live API proxy at:", wsUrl);
       this.ws = new WebSocket(wsUrl);
 
@@ -71,10 +88,10 @@ export class LiveSessionManager {
             console.log("[Live Client] Server session closed");
             this.stop();
           } else if (msg.type === "error") {
-            console.error("[Live Client] Server Live API Error:", msg.error);
+            console.warn("[Live Client] Server Live API Notice:", msg.error);
           }
         } catch (e) {
-          console.error("[Live Client] Error parsing server message:", e);
+          console.warn("[Live Client] Error parsing server message:", e);
         }
       };
 
@@ -84,7 +101,7 @@ export class LiveSessionManager {
       };
 
       this.ws.onerror = (err) => {
-        console.error("[Live Client] WebSocket error:", err);
+        console.warn("[Live Client] WebSocket notice:", err);
         this.stop();
       };
 
@@ -120,8 +137,12 @@ export class LiveSessionManager {
         );
       };
 
+      // Route ScriptProcessor through a zero-gain node so onaudioprocess fires without mic feedback
+      this.silentGain = this.audioContext.createGain();
+      this.silentGain.gain.value = 0;
       this.source.connect(this.processor);
-      this.processor.connect(this.audioContext.destination);
+      this.processor.connect(this.silentGain);
+      this.silentGain.connect(this.audioContext.destination);
     } catch (e: any) {
       console.warn("[Live Client] Microphone or live session initialization notice:", e?.message || e);
       this.stop();
@@ -130,16 +151,34 @@ export class LiveSessionManager {
   }
 
   private playAudioChunk(base64Data: string) {
-    if (!this.playbackContext || this.isMuted) return;
+    if (!this.playbackContext || this.isMuted) {
+      if (this.isMuted && this.isPlaying) {
+        this.isPlaying = false;
+        this.onStateChange("listening");
+      }
+      return;
+    }
+
+    if (this.playbackContext.state === "suspended") {
+      this.playbackContext.resume().catch(() => {});
+    }
 
     try {
-      const binaryString = atob(base64Data);
+      const cleanBase64 = String(base64Data || "")
+        .replace(/[\s\r\n]+/g, "")
+        .replace(/^data:audio\/[^;]+;base64,/, "");
+      if (!cleanBase64) return;
+
+      const binaryString = atob(cleanBase64);
       const len = binaryString.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
+      const safeLen = len - (len % 2);
+      if (safeLen === 0) return;
+
+      const bytes = new Uint8Array(safeLen);
+      for (let i = 0; i < safeLen; i++) {
         bytes[i] = binaryString.charCodeAt(i);
       }
-      const buffer = new Int16Array(bytes.buffer);
+      const buffer = new Int16Array(bytes.buffer, bytes.byteOffset, safeLen / 2);
       const audioBuffer = this.playbackContext.createBuffer(1, buffer.length, 24000);
       const channelData = audioBuffer.getChannelData(0);
       for (let i = 0; i < buffer.length; i++) {
@@ -150,7 +189,50 @@ export class LiveSessionManager {
       source.buffer = audioBuffer;
       const pitch = Math.max(0.5, Math.min(2.0, this.voicePitch || 1.0));
       source.playbackRate.value = pitch;
-      source.connect(this.playbackContext.destination);
+
+      if (!this.playbackChain && this.playbackContext) {
+        // Silky, warm, airy real-woman vocal chain
+        const highpass = this.playbackContext.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = 90;
+
+        const warmth = this.playbackContext.createBiquadFilter();
+        warmth.type = "peaking";
+        warmth.frequency.value = 220;
+        warmth.Q.value = 0.9;
+        warmth.gain.value = 0.8;
+
+        const presence = this.playbackContext.createBiquadFilter();
+        presence.type = "peaking";
+        presence.frequency.value = 3200;
+        presence.Q.value = 1.0;
+        presence.gain.value = 1.8;
+
+        const air = this.playbackContext.createBiquadFilter();
+        air.type = "highshelf";
+        air.frequency.value = 9500;
+        air.gain.value = 2.0;
+
+        const comp = this.playbackContext.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.knee.value = 30;
+        comp.ratio.value = 2.2;
+        comp.attack.value = 0.012;
+        comp.release.value = 0.24;
+
+        highpass.connect(warmth);
+        warmth.connect(presence);
+        presence.connect(air);
+        air.connect(comp);
+        comp.connect(this.playbackContext.destination);
+        this.playbackChain = highpass;
+      }
+
+      if (this.playbackChain) {
+        source.connect(this.playbackChain);
+      } else {
+        source.connect(this.playbackContext.destination);
+      }
 
       const currentTime = this.playbackContext.currentTime;
       if (this.nextPlayTime < currentTime) {
@@ -159,33 +241,52 @@ export class LiveSessionManager {
 
       source.start(this.nextPlayTime);
       this.nextPlayTime += audioBuffer.duration / pitch;
+      this.activeSourceCount += 1;
       this.isPlaying = true;
 
       source.onended = () => {
-        if (this.playbackContext && this.playbackContext.currentTime >= this.nextPlayTime - 0.1) {
+        this.activeSourceCount = Math.max(0, this.activeSourceCount - 1);
+        if (this.activeSourceCount === 0 && !this.isStopping) {
           this.isPlaying = false;
-          this.onStateChange("listening");
+          if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.onStateChange("listening");
+          }
         }
       };
     } catch (e) {
-      console.error("[Live Client] Error playing audio chunk:", e);
+      console.warn("[Live Client] Notice playing audio chunk:", e);
     }
   }
 
-  private stopPlayback() {
+  private stopPlayback(recreate: boolean = true) {
     if (this.playbackContext) {
-      this.playbackContext.close();
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
-      this.nextPlayTime = this.playbackContext.currentTime;
+      const ctxToClose = this.playbackContext;
+      this.playbackContext = null;
+      this.playbackChain = null;
+      this.activeSourceCount = 0;
       this.isPlaying = false;
+      ctxToClose.close().catch(() => {});
+    }
+    if (recreate && !this.isStopping) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioContextClass) {
+        this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
+        this.nextPlayTime = this.playbackContext.currentTime;
+      }
     }
   }
 
   stop() {
+    if (this.isStopping) return;
+    this.isStopping = true;
+
     if (this.processor) {
       this.processor.disconnect();
       this.processor = null;
+    }
+    if (this.silentGain) {
+      this.silentGain.disconnect();
+      this.silentGain = null;
     }
     if (this.source) {
       this.source.disconnect();
@@ -196,19 +297,23 @@ export class LiveSessionManager {
       this.mediaStream = null;
     }
     if (this.audioContext && this.audioContext.state !== "closed") {
-      this.audioContext.close();
+      this.audioContext.close().catch(() => {});
       this.audioContext = null;
     }
-    this.stopPlayback();
+    this.stopPlayback(false);
 
     if (this.ws) {
-      if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
-        this.ws.close();
-      }
+      const socket = this.ws;
       this.ws = null;
+      socket.onclose = null;
+      socket.onerror = null;
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        socket.close();
+      }
     }
 
     this.onStateChange("idle");
+    this.onClose();
   }
 
   sendText(text: string) {

@@ -18,9 +18,18 @@ import {
 interface ServicesModalProps {
   onClose: () => void;
   onZoyaSpeak?: (text: string) => void;
+  customerName?: string;
+  customerRole?: string;
+  girlfriendMode?: boolean;
 }
 
-export default function ServicesModal({ onClose, onZoyaSpeak }: ServicesModalProps) {
+export default function ServicesModal({
+  onClose,
+  onZoyaSpeak,
+  customerName,
+  customerRole,
+  girlfriendMode = false,
+}: ServicesModalProps) {
   const [statuses, setStatuses] = useState<ServicesStatusMap | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "whatsapp" | "gmail" | "voiceCall" | "youtube" | "instagram">("overview");
@@ -31,10 +40,10 @@ export default function ServicesModal({ onClose, onZoyaSpeak }: ServicesModalPro
 
   const [mailTo, setMailTo] = useState("abhishek@example.com");
   const [mailSub, setMailSub] = useState("Mission Update from Zoya AI");
-  const [mailBody, setMailBody] = useState("Hello! Everything is operating normally. Zoya is fully active and sassy.");
+  const [mailBody, setMailBody] = useState("Hello! Everything is operating normally. Zoya is fully active.");
 
   const [callTo, setCallTo] = useState("+14155552671");
-  const [callMsg, setCallMsg] = useState("Hello! This is Zoya calling on behalf of Abhishek. Your automated notification has arrived.");
+  const [callMsg, setCallMsg] = useState("Hello! This is Zoya calling on behalf of Abhishek Angur. Your automated notification has arrived.");
 
   const [ytQuery, setYtQuery] = useState("lofi beats for coding");
   const [ytResults, setYtResults] = useState<any[]>([]);
@@ -54,9 +63,15 @@ export default function ServicesModal({ onClose, onZoyaSpeak }: ServicesModalPro
 
   const loadStatus = async () => {
     setLoading(true);
-    const data = await fetchServicesStatus();
-    setStatuses(data);
-    setLoading(false);
+    try {
+      const data = await fetchServicesStatus();
+      setStatuses(data);
+    } catch (err) {
+      console.warn("Failed to load service statuses:", err);
+      setStatuses(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -69,83 +84,138 @@ export default function ServicesModal({ onClose, onZoyaSpeak }: ServicesModalPro
     setExecuting(true);
     setActionOutput(null);
 
-    const res = await executeServerCommand(naturalCmd);
-    setExecuting(false);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass || res.error,
-      fallbackUrl: res.fallbackUrl,
-      details: res.isServiceAction ? `Service: ${res.service}` : "General conversational intent",
-    });
+    try {
+      const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
+      const res = await executeServerCommand(naturalCmd, customerName, customerRole, personaMode);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass || res.error,
+        fallbackUrl: res.fallbackUrl,
+        details: res.isServiceAction ? `Service: ${res.service || "assistant"}` : "General conversational intent",
+      });
 
-    if (res.zoyaSass && onZoyaSpeak) {
-      onZoyaSpeak(res.zoyaSass);
+      if (res.zoyaSass && onZoyaSpeak) {
+        onZoyaSpeak(res.zoyaSass);
+      }
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Oops, I couldn't reach the server for that command.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
     }
   };
 
   const handleTestWhatsApp = async () => {
     setExecuting(true);
-    const res = await sendWhatsAppDirect(waTo, waMsg);
-    setExecuting(false);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass,
-      fallbackUrl: res.fallbackUrl,
-      details: res.messageId ? `Message ID: ${res.messageId}` : res.error,
-    });
-    if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    try {
+      const res = await sendWhatsAppDirect(waTo, waMsg);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass,
+        fallbackUrl: res.fallbackUrl,
+        details: res.messageId ? `Message ID: ${res.messageId}` : res.error,
+      });
+      if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Could not send WhatsApp request right now.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
+    }
   };
 
   const handleTestGmail = async () => {
     setExecuting(true);
-    const res = await sendGmailDirect(mailTo, mailSub, mailBody);
-    setExecuting(false);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass,
-      fallbackUrl: res.fallbackUrl,
-      details: res.messageId ? `Message ID: ${res.messageId}` : res.error,
-    });
-    if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    try {
+      const res = await sendGmailDirect(mailTo, mailSub, mailBody);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass,
+        fallbackUrl: res.fallbackUrl,
+        details: res.messageId ? `Message ID: ${res.messageId}` : res.error,
+      });
+      if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Could not send email request right now.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
+    }
   };
 
   const handleTestCall = async () => {
     setExecuting(true);
-    const res = await makeVoiceCallDirect(callTo, callMsg);
-    setExecuting(false);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass,
-      details: res.callSid ? `Call SID: ${res.callSid} (Status: ${res.status})` : res.error,
-    });
-    if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    try {
+      const res = await makeVoiceCallDirect(callTo, callMsg);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass,
+        details: res.callSid ? `Call SID: ${res.callSid} (Status: ${res.status})` : res.error,
+      });
+      if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Could not place voice call request right now.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
+    }
   };
 
   const handleTestYouTube = async () => {
     setExecuting(true);
-    const res = await searchYouTubeDirect(ytQuery);
-    setExecuting(false);
-    if (res.videos) setYtResults(res.videos);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass,
-      fallbackUrl: res.fallbackUrl,
-      details: res.videos ? `Retrieved ${res.videos.length} videos from YouTube Data API v3` : res.error,
-    });
-    if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    try {
+      const res = await searchYouTubeDirect(ytQuery);
+      if (res.videos) setYtResults(res.videos);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass,
+        fallbackUrl: res.fallbackUrl,
+        details: res.videos ? `Retrieved ${res.videos.length} videos from YouTube Data API v3` : res.error,
+      });
+      if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Could not search YouTube right now.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
+    }
   };
 
   const handleTestInstagram = async () => {
     setExecuting(true);
-    const res = await instagramActionDirect(igAction, igRecipient, igMsg);
-    setExecuting(false);
-    setActionOutput({
-      success: res.success,
-      zoyaSass: res.zoyaSass,
-      fallbackUrl: res.fallbackUrl,
-      details: JSON.stringify(res.data || res.error || {}),
-    });
-    if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    try {
+      const res = await instagramActionDirect(igAction, igRecipient, igMsg);
+      setActionOutput({
+        success: res.success,
+        zoyaSass: res.zoyaSass,
+        fallbackUrl: res.fallbackUrl,
+        details: JSON.stringify(res.data || res.error || {}),
+      });
+      if (res.zoyaSass && onZoyaSpeak) onZoyaSpeak(res.zoyaSass);
+    } catch (err: any) {
+      setActionOutput({
+        success: false,
+        zoyaSass: "Could not execute Instagram request right now.",
+        details: err?.message || "Network error",
+      });
+    } finally {
+      setExecuting(false);
+    }
   };
 
   return (

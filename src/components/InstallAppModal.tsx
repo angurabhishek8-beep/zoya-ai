@@ -12,6 +12,8 @@ import {
   Zap,
   Globe,
   Radio,
+  Crown,
+  Gem,
 } from "lucide-react";
 import { usePWAInstall } from "../hooks/usePWAInstall";
 
@@ -24,8 +26,7 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
   const { isInstallable, isInstalled, isIOS, isAndroid, isDesktop, install } = usePWAInstall();
   const [activeTab, setActiveTab] = useState<"quick" | "android" | "ios" | "desktop">("quick");
   const [installSuccess, setInstallSuccess] = useState(false);
-
-  if (!isOpen) return null;
+  const currentAppUrl = typeof window !== "undefined" ? window.location.origin : "https://ais-pre-mtlcafvrmfpawt6fckwcyk-342228725185.asia-southeast1.run.app";
 
   const handleInstallClick = async () => {
     if (isInstallable) {
@@ -38,18 +39,19 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
 
   return (
     <AnimatePresence>
+      {isOpen && (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-xl max-h-[90vh] flex flex-col rounded-3xl bg-[#0c0d16] border border-white/15 shadow-[0_0_50px_rgba(236,72,153,0.15)] text-white overflow-hidden"
+          className="relative w-full max-w-xl max-h-[90vh] flex flex-col rounded-3xl bg-gradient-to-b from-[#141120]/98 via-[#0b0a13]/98 to-[#141120]/98 border border-amber-400/40 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_35px_rgba(245,158,11,0.2)] text-white overflow-hidden backdrop-blur-2xl"
         >
           {/* Header Banner */}
-          <div className="relative p-6 pb-4 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-pink-950/40 via-purple-950/30 to-cyan-950/20">
+          <div className="relative p-5 md:p-6 pb-4 border-b border-amber-400/20 flex items-center justify-between bg-gradient-to-r from-amber-950/30 via-black/40 to-amber-950/20">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl overflow-hidden border border-white/20 shadow-lg bg-black shrink-0">
+              <div className="w-12 h-12 rounded-2xl overflow-hidden border border-amber-400/40 shadow-[0_0_15px_rgba(245,158,11,0.25)] bg-black shrink-0">
                 <img
                   src="/assets/aistudio/1_d895c6a4.png"
                   alt="Zoya AI"
@@ -58,68 +60,69 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold tracking-tight text-white">
-                    Download & Install Zoya AI
+                  <h2 className="text-base md:text-lg font-serif font-bold tracking-tight text-amber-100 flex items-center gap-1.5">
+                    <span>Install Royal Zoya AI</span>
+                    <Crown size={14} className="text-amber-400" />
                   </h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                    PWA v2.0
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                    Royal PWA
                   </span>
                 </div>
-                <p className="text-xs text-white/60">
-                  Native standalone software for Android, iOS, Windows & Mac
+                <p className="text-xs text-amber-200/60 font-sans">
+                  Standalone software experience for Android, iOS, Windows & Mac
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-full hover:bg-amber-400/10 text-amber-200/60 hover:text-amber-100 transition-colors cursor-pointer border border-transparent hover:border-amber-400/30"
               title="Close modal"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex border-b border-white/10 px-6 pt-3 bg-black/30 gap-2 overflow-x-auto text-xs font-medium">
+          <div className="flex border-b border-amber-400/15 px-4 md:px-6 pt-3 bg-black/60 gap-1.5 overflow-x-auto text-xs font-serif font-medium">
             <button
               onClick={() => setActiveTab("quick")}
               className={`pb-2.5 px-3 border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "quick"
-                  ? "border-pink-500 text-pink-400 font-semibold"
-                  : "border-transparent text-white/50 hover:text-white"
+                  ? "border-amber-400 text-amber-300 font-semibold"
+                  : "border-transparent text-amber-200/50 hover:text-amber-200"
               }`}
             >
-              <Zap size={14} />
+              <Zap size={14} className="text-amber-400" />
               <span>One-Click Install</span>
             </button>
             <button
               onClick={() => setActiveTab("android")}
               className={`pb-2.5 px-3 border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "android"
-                  ? "border-pink-500 text-pink-400 font-semibold"
-                  : "border-transparent text-white/50 hover:text-white"
+                  ? "border-amber-400 text-amber-300 font-semibold"
+                  : "border-transparent text-amber-200/50 hover:text-amber-200"
               }`}
             >
-              <Smartphone size={14} />
+              <Smartphone size={14} className="text-amber-400" />
               <span>Android Guide</span>
             </button>
             <button
               onClick={() => setActiveTab("ios")}
               className={`pb-2.5 px-3 border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "ios"
-                  ? "border-pink-500 text-pink-400 font-semibold"
-                  : "border-transparent text-white/50 hover:text-white"
+                  ? "border-amber-400 text-amber-300 font-semibold"
+                  : "border-transparent text-amber-200/50 hover:text-amber-200"
               }`}
             >
-              <Share size={14} />
+              <Share size={14} className="text-amber-400" />
               <span>iOS / iPhone</span>
             </button>
             <button
               onClick={() => setActiveTab("desktop")}
               className={`pb-2.5 px-3 border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === "desktop"
-                  ? "border-pink-500 text-pink-400 font-semibold"
-                  : "border-transparent text-white/50 hover:text-white"
+                  ? "border-amber-400 text-amber-300 font-semibold"
+                  : "border-transparent text-amber-200/50 hover:text-amber-200"
               }`}
             >
               <Monitor size={14} />
@@ -154,32 +157,33 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
                     </div>
                   </div>
                 ) : (
-                  <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-900/20 via-pink-900/20 to-black border border-pink-500/30 flex flex-col items-center text-center gap-4">
-                    <div className="w-16 h-16 rounded-3xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center shadow-[0_0_24px_rgba(236,72,153,0.3)]">
-                      <Download size={30} className="text-pink-400 animate-bounce" />
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-950/30 via-[#151120] to-black border border-amber-400/35 flex flex-col items-center text-center gap-4 shadow-inner">
+                    <div className="w-16 h-16 rounded-3xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center shadow-[0_0_24px_rgba(245,158,11,0.3)]">
+                      <Download size={28} className="text-amber-400 animate-bounce" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-white">
-                        Install Zoya AI on this Device
+                      <h3 className="text-base font-serif font-bold text-amber-100 flex items-center justify-center gap-1.5">
+                        <span>Install Royal Zoya AI on this Device</span>
+                        <Crown size={15} className="text-amber-400" />
                       </h3>
-                      <p className="text-xs text-white/70 max-w-sm mt-1">
-                        Get the full standalone experience with zero browser frames, instant
-                        microphone access, background caching, and home screen icon.
+                      <p className="text-xs text-amber-200/70 max-w-sm mt-1 font-sans">
+                        Enjoy the bespoke royal standalone experience with zero browser frames, instant
+                        microphone access, background caching, and royal icon.
                       </p>
                     </div>
 
                     {isInstallable ? (
                       <button
                         onClick={handleInstallClick}
-                        className="w-full sm:w-auto px-8 py-3 rounded-full bg-gradient-to-r from-pink-500 via-purple-600 to-cyan-500 text-white font-semibold shadow-lg hover:shadow-pink-500/30 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full sm:w-auto px-8 py-3 rounded-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 text-slate-950 font-serif font-bold text-xs md:text-sm tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Download size={18} />
-                        <span>Install App Now</span>
+                        <span>Install Royal App Now</span>
                       </button>
                     ) : isIOS ? (
                       <button
                         onClick={() => setActiveTab("ios")}
-                        className="w-full sm:w-auto px-8 py-3 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold shadow-lg hover:scale-[1.02] active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full sm:w-auto px-8 py-3 rounded-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 text-slate-950 font-serif font-bold text-xs md:text-sm tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Share size={18} />
                         <span>View iOS Install Steps</span>
@@ -279,7 +283,7 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
                     Need a raw signed <code>.apk</code> / <code>.aab</code> package for sideloading or distribution? Generate it directly using Microsoft PWABuilder:
                   </p>
                   <a
-                    href="https://www.pwabuilder.com/reportcard?site=https://ais-pre-u4oy2qnqtytsrlcujig7q5-342228725185.asia-southeast1.run.app"
+                    href={`https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(currentAppUrl)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs shadow-md transition"
@@ -367,7 +371,7 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
                     Need an offline Windows executable (<code>.msix</code> or <code>.exe</code>)? Generate a signed Windows desktop package with 1 click:
                   </p>
                   <a
-                    href="https://www.pwabuilder.com/reportcard?site=https://ais-pre-u4oy2qnqtytsrlcujig7q5-342228725185.asia-southeast1.run.app"
+                    href={`https://www.pwabuilder.com/reportcard?site=${encodeURIComponent(currentAppUrl)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-xs border border-white/15 transition cursor-pointer"
@@ -395,6 +399,7 @@ export default function InstallAppModal({ isOpen, onClose }: InstallAppModalProp
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 }

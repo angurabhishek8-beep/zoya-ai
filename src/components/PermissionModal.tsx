@@ -10,9 +10,11 @@ interface Props {
 
 export default function PermissionModal({ onClose, onUseTextMode, onRetry }: Props) {
   const [retrying, setRetrying] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const handleRetryPermission = async () => {
     setRetrying(true);
+    setFeedback(null);
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -23,10 +25,10 @@ export default function PermissionModal({ onClose, onUseTextMode, onRetry }: Pro
           onClose();
         }
       } else {
-        window.location.reload();
+        setFeedback("Your browser does not support microphone access here. Please use text mode below.");
       }
     } catch (_) {
-      // Permission still not granted
+      setFeedback("Microphone access is still blocked. Allow it in your browser site settings, or type messages below.");
     } finally {
       setRetrying(false);
     }
@@ -74,6 +76,12 @@ export default function PermissionModal({ onClose, onUseTextMode, onRetry }: Pro
             </li>
           </ol>
         </div>
+
+        {feedback && (
+          <div className="w-full mb-4 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-xs leading-relaxed">
+            {feedback}
+          </div>
+        )}
 
         <div className="flex flex-col w-full gap-2.5">
           {onUseTextMode && (

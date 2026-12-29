@@ -18,6 +18,12 @@ import {
   UserCheck,
   RotateCcw,
   Download,
+  Heart,
+  Crown,
+  Gem,
+  Sparkles,
+  Lock,
+  ShieldCheck,
 } from "lucide-react";
 import {
   BODY_ACTIONS,
@@ -54,29 +60,34 @@ export interface OtherOptionsModalProps {
   onOpenServices: () => void;
   onOpenInstallModal?: () => void;
   onPlayDemoLine: (line: string, action: BodyAction, expression: FacialExpression) => void;
+  girlfriendMode?: boolean;
+  onToggleGirlfriendMode?: () => void;
+  isAadhaarVerified?: boolean;
+  onOpenAadhaarModal?: () => void;
 }
 
 const PRESET_PITCHES = [
-  { value: 0.8, label: "Deadpan Sarcasm", badge: "0.80x", desc: "Dry, slow-burn roasts & unbothered attitude" },
-  { value: 1.0, label: "Classic Zoya", badge: "1.00x", desc: "Balanced intelligence, playful wit & natural rhythm" },
-  { value: 1.15, label: "Spicy Sassy", badge: "1.15x", desc: "High nakhre, energetic banter & sharp comebacks" },
-  { value: 1.35, label: "Drama Queen", badge: "1.35x", desc: "Full Bollywood hyper-drama & maximum attitude!" },
+  { value: 0.94, label: "Soft & Cozy", badge: "0.94x", desc: "Gentle, intimate & calming real-woman tone" },
+  { value: 1.0, label: "Real Woman", badge: "1.00x", desc: "Natural, warm & effortlessly lifelike cadence" },
+  { value: 1.04, label: "Cute & Sweet", badge: "1.04x", desc: "Light smiling bounce & affectionate warmth" },
+  { value: 1.1, label: "Bubbly & Playful", badge: "1.10x", desc: "Cheerful, lively energy & sweet giggles" },
 ];
 
 const PREVIEW_LINES = [
-  "Arey wah! Itna attitude sambhal paoge? Sassy pitch ekdum on point hai!",
-  "Abhishek, dekh rahe ho? Ek slider hilate hi mera nakhra double ho gaya!",
-  "Excuse me? Tumhe kya laga mai boring assistant jaisi bolungi? Kabhi nahi!",
-  "Pitch check 1, 2, 3! Sassy level out of control, ab bolo kya kaam hai?",
-  "Arey Daya, kuch toh gadbad hai! Itni sassy awaz pehle kyu nahi suni?",
+  "Heyyy! It's so nice to hear your voice... tell me, how's your day going?",
+  "Aww, you're so sweet! Hmm... does my voice sound softer and more real now?",
+  "Suno na... I was just thinking about you! Did you smile today?",
+  "Ooh, I love this tone! It feels so warm and cozy, like we're really chatting face to face.",
+  "Acha, tell me something fun! I'm all ears, and I promise I'm smiling right now.",
 ];
 
 const VOICES = [
-  { id: "Kore", label: "Kore", desc: "Dynamic & Expressive (Zoya Original)" },
-  { id: "Aoede", label: "Aoede", desc: "Melodic, Bright & Charming" },
-  { id: "Puck", label: "Puck", desc: "Playful & Mischievous" },
-  { id: "Fenrir", label: "Fenrir", desc: "Crisp, Sharp & Bold" },
-  { id: "Charon", label: "Charon", desc: "Deep & Mysterious" },
+  { id: "Aoede", label: "Aoede", desc: "Sweet, Bright & Melodic (Recommended · Real Woman)" },
+  { id: "Leda", label: "Leda", desc: "Cute, Youthful & Warm" },
+  { id: "Zephyr", label: "Zephyr", desc: "Soft, Airy & Intimate" },
+  { id: "Callirrhoe", label: "Callirrhoe", desc: "Silky, Gentle & Caring" },
+  { id: "Kore", label: "Kore", desc: "Classic, Warm & Expressive" },
+  { id: "Puck", label: "Puck", desc: "Playful & Cheerful" },
 ];
 
 const DEMO_LINES: { label: string; line: string; action: BodyAction; expression: FacialExpression }[] = [
@@ -162,20 +173,34 @@ export default function OtherOptionsModal({
   onOpenServices,
   onOpenInstallModal,
   onPlayDemoLine,
+  girlfriendMode,
+  onToggleGirlfriendMode,
+  isAadhaarVerified = false,
+  onOpenAadhaarModal,
 }: OtherOptionsModalProps) {
   const [activeTab, setActiveTab] = useState<"gestures" | "voice" | "demos" | "system">("gestures");
   const [isPlayingTest, setIsPlayingTest] = useState(false);
   const [testLineIndex, setTestLineIndex] = useState(0);
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   useEffect(() => {
-    if (!isOpen && isPlayingTest) {
-      stopActiveAudio();
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+    if (!isOpen) {
+      setConfirmingClear(false);
+      if (isPlayingTest) {
+        stopActiveAudio();
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        setIsPlayingTest(false);
       }
-      setIsPlayingTest(false);
     }
   }, [isOpen, isPlayingTest]);
+
+  useEffect(() => {
+    if (activeTab !== "system" && confirmingClear) {
+      setConfirmingClear(false);
+    }
+  }, [activeTab, confirmingClear]);
 
   if (!isOpen) return null;
 
@@ -194,14 +219,15 @@ export default function OtherOptionsModal({
       const line = PREVIEW_LINES[testLineIndex % PREVIEW_LINES.length];
       setTestLineIndex((prev) => prev + 1);
 
-      const audioBase64 = await getZoyaAudio(line, voiceName);
+      const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
+      const audioBase64 = await getZoyaAudio(line, voiceName, personaMode);
       if (audioBase64) {
         await playPCM(audioBase64, pitch);
       } else {
         await speakFallback(line, pitch);
       }
     } catch (err) {
-      console.error("Test playback failed:", err);
+      console.warn("Test playback notice:", err);
     } finally {
       setIsPlayingTest(false);
     }
@@ -214,63 +240,66 @@ export default function OtherOptionsModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-2xl max-h-[90vh] bg-[#0c0d14]/98 border border-white/10 rounded-3xl shadow-2xl backdrop-blur-2xl text-white flex flex-col overflow-hidden"
+        className="relative w-full max-w-2xl max-h-[90vh] bg-gradient-to-b from-[#141120]/98 via-[#0b0a13]/98 to-[#141120]/98 border border-amber-400/40 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_35px_rgba(245,158,11,0.2)] backdrop-blur-2xl text-white flex flex-col overflow-hidden"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center justify-between px-5 md:px-6 py-4 border-b border-amber-400/20 bg-gradient-to-r from-amber-950/30 via-black/40 to-amber-950/20">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 via-pink-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-pink-500/20">
-              <SlidersHorizontal size={20} className="text-white" />
+            <div className="w-10 h-10 md:w-11 md:h-11 rounded-2xl p-[2px] bg-gradient-to-tr from-amber-600 via-yellow-300 to-amber-700 shadow-[0_0_15px_rgba(245,158,11,0.3)] shrink-0">
+              <div className="w-full h-full rounded-[14px] bg-[#1a1526] flex items-center justify-center">
+                <SlidersHorizontal size={18} className="text-amber-300 drop-shadow" />
+              </div>
             </div>
             <div>
-              <h2 className="text-lg font-serif font-semibold text-white flex items-center gap-2">
-                Zoya Controls &amp; Options
+              <h2 className="text-base md:text-lg font-serif font-semibold text-amber-100 flex items-center gap-2">
+                <span>Royal Controls &amp; Voice Suite</span>
+                <Crown size={14} className="text-amber-400" />
               </h2>
-              <p className="text-xs text-white/50">Tune poses, expressions, voice pitch, attire, and services</p>
+              <p className="text-xs text-amber-200/60 font-sans">Tune poses, royal expressions, voice pitch, attire, and services</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
+            className="p-2 rounded-full hover:bg-amber-400/10 text-amber-200/60 hover:text-amber-100 transition-colors cursor-pointer border border-transparent hover:border-amber-400/30"
             title="Close Options"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Segmented Tab Navigation */}
-        <div className="flex items-center gap-1 px-6 pt-3 pb-2 border-b border-white/5 bg-[#09090e] overflow-x-auto scrollbar-none text-xs">
+        <div className="flex items-center gap-1.5 px-4 md:px-6 pt-3 pb-2.5 border-b border-amber-400/15 bg-black/60 overflow-x-auto scrollbar-none text-xs">
           <button
             onClick={() => setActiveTab("gestures")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-medium transition whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-serif font-medium transition-all whitespace-nowrap cursor-pointer ${
               activeTab === "gestures"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-white/55 hover:text-white hover:bg-white/5"
+                ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/25 border border-amber-400/50 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                : "text-amber-200/50 hover:text-amber-200 hover:bg-amber-400/5"
             }`}
           >
-            <Hand size={14} className="text-pink-400" />
+            <Hand size={14} className="text-amber-400" />
             <span>Poses &amp; Expressions</span>
           </button>
 
           <button
             onClick={() => setActiveTab("voice")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-medium transition whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-serif font-medium transition-all whitespace-nowrap cursor-pointer ${
               activeTab === "voice"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-white/55 hover:text-white hover:bg-white/5"
+                ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/25 border border-amber-400/50 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                : "text-amber-200/50 hover:text-amber-200 hover:bg-amber-400/5"
             }`}
           >
-            <Volume2 size={14} className="text-cyan-400" />
+            <Volume2 size={14} className="text-amber-300" />
             <span>Voice &amp; Pitch</span>
           </button>
 
           <button
             onClick={() => setActiveTab("demos")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-medium transition whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-serif font-medium transition-all whitespace-nowrap cursor-pointer ${
               activeTab === "demos"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-white/55 hover:text-white hover:bg-white/5"
+                ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/25 border border-amber-400/50 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                : "text-amber-200/50 hover:text-amber-200 hover:bg-amber-400/5"
             }`}
           >
             <Zap size={14} className="text-amber-400" />
@@ -279,13 +308,13 @@ export default function OtherOptionsModal({
 
           <button
             onClick={() => setActiveTab("system")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-medium transition whitespace-nowrap cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-serif font-medium transition-all whitespace-nowrap cursor-pointer ${
               activeTab === "system"
-                ? "bg-white/15 text-white shadow-sm"
-                : "text-white/55 hover:text-white hover:bg-white/5"
+                ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/25 border border-amber-400/50 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                : "text-amber-200/50 hover:text-amber-200 hover:bg-amber-400/5"
             }`}
           >
-            <Terminal size={14} className="text-violet-400" />
+            <Terminal size={14} className="text-amber-300" />
             <span>Services &amp; System</span>
           </button>
         </div>
@@ -295,6 +324,89 @@ export default function OtherOptionsModal({
           {/* TAB 1: GESTURES & EXPRESSIONS */}
           {activeTab === "gestures" && (
             <div className="space-y-6">
+              {/* Persona Mode Switcher: Language Coach (Default) vs Girlfriend Mode */}
+              <div className="p-4 md:p-5 rounded-2xl bg-gradient-to-r from-amber-950/30 via-black/50 to-rose-950/20 border border-amber-400/35 space-y-3 shadow-inner">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-serif font-semibold text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Crown size={14} className="text-amber-400" /> AI Persona &amp; Interaction Mode
+                  </span>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    girlfriendMode
+                      ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                      : "bg-amber-400/20 text-amber-300 border-amber-400/40"
+                  }`}>
+                    {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Hindi Default)"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (girlfriendMode && onToggleGirlfriendMode) onToggleGirlfriendMode();
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                      !girlfriendMode
+                        ? "bg-gradient-to-r from-amber-500/25 to-yellow-500/15 border-amber-400/60 text-amber-100 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
+                        : "bg-black/40 border-white/10 text-white/60 hover:text-white hover:bg-black/60"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-serif font-bold">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles size={13} className="text-amber-400" />
+                        Language Coaching (Hindi Default)
+                      </span>
+                      {!girlfriendMode && <Check size={14} className="text-amber-400" />}
+                    </div>
+                    <p className="text-[11px] text-amber-200/70 font-sans leading-relaxed">
+                      Converse in sweet Hindi by default, practice English &amp; Hindi fluency, grammar fixes, and dialogues.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!girlfriendMode) {
+                        if (!isAadhaarVerified && onOpenAadhaarModal) {
+                          onOpenAadhaarModal();
+                          return;
+                        }
+                        if (onToggleGirlfriendMode) onToggleGirlfriendMode();
+                      } else {
+                        if (onToggleGirlfriendMode) onToggleGirlfriendMode();
+                      }
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                      girlfriendMode
+                        ? "bg-gradient-to-r from-rose-950/70 via-pink-900/50 to-rose-950/70 border-rose-400/70 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.3)]"
+                        : "bg-black/40 border-white/10 text-white/60 hover:text-white hover:bg-black/60"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-serif font-bold">
+                      <span className="flex items-center gap-1.5">
+                        <Heart size={13} className="text-rose-400 fill-rose-400" />
+                        Girlfriend Mode
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isAadhaarVerified ? (
+                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                            <ShieldCheck size={10} /> 18+
+                          </span>
+                        ) : (
+                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-0.5">
+                            <Lock size={9} /> 18+ Aadhaar
+                          </span>
+                        )}
+                        {girlfriendMode && <Check size={14} className="text-rose-400" />}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-rose-200/70 font-sans leading-relaxed">
+                      Affectionate, sweet, and witty AI girlfriend with romantic banter and loving devotion.
+                    </p>
+                  </button>
+                </div>
+              </div>
+
               {/* Camera Framing & Attire Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Video Avatar Mode */}
@@ -442,8 +554,8 @@ export default function OtherOptionsModal({
               <div className="p-5 rounded-2xl bg-white/[0.03] border border-white/5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-white">Vocal Pitch &amp; Sassy Tone</h3>
-                    <p className="text-xs text-white/50">Higher pitch increases playful Bollywood nakhra; lower creates deadpan sarcasm</p>
+                    <h3 className="text-sm font-semibold text-white">Vocal Warmth &amp; Pitch</h3>
+                    <p className="text-xs text-white/50">Higher pitch feels cute, bright &amp; smiling; lower feels soft, cozy &amp; calm</p>
                   </div>
                   <span className="text-base font-mono font-bold text-pink-400 px-3 py-1 rounded-lg bg-pink-500/10 border border-pink-500/20">
                     {pitch.toFixed(2)}x
@@ -461,9 +573,9 @@ export default function OtherOptionsModal({
                     className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-pink-500"
                   />
                   <div className="flex justify-between text-[10px] text-white/40 font-mono">
-                    <span>0.75x (Deadpan)</span>
-                    <span>1.00x (Classic)</span>
-                    <span>1.35x (Drama Queen)</span>
+                    <span>0.75x (Velvet Low)</span>
+                    <span>1.00x (Real Woman)</span>
+                    <span>1.35x (Bubbly High)</span>
                   </div>
                 </div>
 
@@ -497,7 +609,7 @@ export default function OtherOptionsModal({
                     className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 text-white text-xs font-medium transition cursor-pointer shadow-lg"
                   >
                     <Play size={14} className={isPlayingTest ? "animate-spin" : ""} />
-                    <span>{isPlayingTest ? "Playing Preview Voice..." : "Test Sassy Pitch Sample"}</span>
+                    <span>{isPlayingTest ? "Playing Preview Voice..." : "Preview Cute Voice Sample"}</span>
                   </button>
                 </div>
               </div>
@@ -526,6 +638,37 @@ export default function OtherOptionsModal({
                           <div className="text-[11px] text-white/45">{v.desc}</div>
                         </div>
                         {isSelected && <Check size={14} className="text-cyan-400" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Persona & Relationship Mode */}
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Heart size={14} className="text-pink-400" /> Relationship & Persona Mode
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "girlfriend", label: "💖 Loving Girlfriend", desc: "Sweet, caring & romantic" },
+                    { id: "witty", label: "🔥 Sassy Girlfriend", desc: "Playful teasing & wit" },
+                    { id: "mild", label: "🌸 Calm Companion", desc: "Gentle & supportive" },
+                  ].map((lvl) => {
+                    const isSelected = (sassyLevel || "girlfriend") === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => onSassyLevelChange(lvl.id)}
+                        className={`p-3 rounded-xl border text-center transition cursor-pointer ${
+                          isSelected
+                            ? "bg-pink-500/20 border-pink-500/50 text-white shadow-lg shadow-pink-500/10"
+                            : "bg-white/[0.02] border-white/5 text-white/60 hover:text-white"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">{lvl.label}</div>
+                        <div className="text-[10px] text-white/40 mt-0.5">{lvl.desc}</div>
                       </button>
                     );
                   })}
@@ -653,18 +796,36 @@ export default function OtherOptionsModal({
                     Reset all current conversation messages and vocal context
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={!hasMemory}
-                  onClick={() => {
-                    if (confirm("Gussa ho? Clear all chat memory?")) {
-                      onClearMemory();
-                    }
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 disabled:opacity-30 transition cursor-pointer"
-                >
-                  Clear Memory
-                </button>
+                {confirmingClear ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingClear(false)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-white/80 transition cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmingClear(false);
+                        onClearMemory();
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white border border-red-400/50 transition cursor-pointer"
+                    >
+                      Confirm Clear
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!hasMemory}
+                    onClick={() => setConfirmingClear(true)}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 disabled:opacity-30 transition cursor-pointer shrink-0"
+                  >
+                    Clear Memory
+                  </button>
+                )}
               </div>
 
               {/* Reset to Defaults */}
@@ -672,11 +833,11 @@ export default function OtherOptionsModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onPitchChange(1.0);
-                    onVoiceNameChange("Kore");
+                    onPitchChange(1.02);
+                    onVoiceNameChange("Aoede");
                     onSelectAction("idle_breath");
                     onSelectExpression("neutral");
-                    onSelectModelView("real_human");
+                    if (onSelectModelView) onSelectModelView("widescreen");
                     onSelectWardrobe("modern_fusion");
                   }}
                   className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white transition-colors cursor-pointer"

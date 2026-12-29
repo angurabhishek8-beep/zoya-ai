@@ -13,7 +13,10 @@ export async function getZoyaResponse(
   history: ChatHistoryItem[] = [],
   mode: "fast" | "search" | "thinking" = "fast",
   mediaData?: string,
-  mediaMime?: string
+  mediaMime?: string,
+  customerName?: string,
+  customerRole?: string,
+  personaMode?: "girlfriend" | "language_coach"
 ): Promise<{ text: string; searchQueries?: string[] }> {
   try {
     const response = await fetch("/api/chat", {
@@ -27,6 +30,9 @@ export async function getZoyaResponse(
         history,
         mediaData,
         mediaMime,
+        customerName,
+        customerRole,
+        personaMode,
       }),
     });
 
@@ -41,7 +47,7 @@ export async function getZoyaResponse(
       searchQueries: data.searchQueries,
     };
   } catch (error) {
-    console.error("Zoya response error:", error);
+    console.warn("Zoya response error:", error);
     return {
       text: "Arey yaar, server responds with error. Dimaag mat kha please, try again in a bit!",
     };
@@ -55,7 +61,10 @@ export async function streamZoyaResponse(
   history: ChatHistoryItem[] = [],
   mode: "fast" | "search" | "thinking" = "fast",
   mediaData?: string,
-  mediaMime?: string
+  mediaMime?: string,
+  customerName?: string,
+  customerRole?: string,
+  personaMode?: "girlfriend" | "language_coach"
 ): Promise<string> {
   try {
     const response = await fetch("/api/chat-stream", {
@@ -69,6 +78,9 @@ export async function streamZoyaResponse(
         history,
         mediaData,
         mediaMime,
+        customerName,
+        customerRole,
+        personaMode,
       }),
     });
 
@@ -79,14 +91,18 @@ export async function streamZoyaResponse(
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let accumulatedText = "";
+    let sseBuffer = "";
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split("\n\n");
-      for (const line of lines) {
+      sseBuffer += decoder.decode(value, { stream: true });
+      const frames = sseBuffer.split("\n\n");
+      sseBuffer = frames.pop() ?? "";
+
+      for (const frame of frames) {
+        const line = frame.trim();
         if (line.startsWith("data: ")) {
           const raw = line.slice(6).trim();
           if (raw === "[DONE]") break;
@@ -101,24 +117,52 @@ export async function streamZoyaResponse(
       }
     }
 
+    // Flush any remaining complete SSE frame
+    const trailing = sseBuffer.trim();
+    if (trailing.startsWith("data: ")) {
+      const raw = trailing.slice(6).trim();
+      if (raw && raw !== "[DONE]") {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.text) {
+            accumulatedText += parsed.text;
+            onChunk(parsed.text);
+          }
+        } catch (_) {}
+      }
+    }
+
     return accumulatedText || "Kuch toh gadbad hai, daya!";
   } catch (err) {
-    console.error("Streaming error:", err);
-    const fallback = await getZoyaResponse(prompt, history, mode, mediaData, mediaMime);
+    console.warn("Streaming notice:", err);
+    const fallback = await getZoyaResponse(
+      prompt,
+      history,
+      mode,
+      mediaData,
+      mediaMime,
+      customerName,
+      customerRole,
+      personaMode
+    );
     onChunk(fallback.text);
     return fallback.text;
   }
 }
 
 // 3. Server-side TTS Audio Generation via /api/tts
-export async function getZoyaAudio(text: string, voiceName: string = "Kore"): Promise<string | null> {
+export async function getZoyaAudio(
+  text: string,
+  voiceName: string = "Aoede",
+  personaMode?: "girlfriend" | "language_coach"
+): Promise<string | null> {
   try {
     const res = await fetch("/api/tts", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ text, voiceName }),
+      body: JSON.stringify({ text, voiceName, personaMode }),
     });
 
     if (res.ok) {
@@ -128,7 +172,7 @@ export async function getZoyaAudio(text: string, voiceName: string = "Kore"): Pr
       }
     }
   } catch (err) {
-    console.error("Backend TTS error:", err);
+    console.warn("Backend TTS notice:", err);
   }
   return null;
 }

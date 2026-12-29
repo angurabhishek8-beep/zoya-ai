@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zoya - AI Voice Assistant v2.0</title>
-    <meta name="description" content="A sassy, witty, and intelligent Indian female AI voice assistant." />
+    <title>Remix Zoya - AI Voice Assistant v2.0</title>
+    <meta name="description" content="Zoya AI voice assistant with customer concierge login, personalized name assistance, and creator relationship modes." />
     <meta name="theme-color" content="#050508" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" href="/assets/aistudio/1_d895c6a4.png" />
-    <meta property="og:title" content="Zoya - AI Voice Assistant v2.0" />
-    <meta property="og:description" content="A sassy, witty, and intelligent Indian female AI voice assistant." />
+    <meta property="og:title" content="Remix Zoya - AI Voice Assistant v2.0" />
+    <meta property="og:description" content="Zoya AI voice assistant with customer concierge login, personalized name assistance, and creator relationship modes." />
     <meta property="og:image" content="/assets/aistudio/1_d895c6a4.png" />
     <script>
       (function() {
@@ -59,7 +59,16 @@
         console.error = function() {
           var args = Array.prototype.slice.call(arguments);
           var str = args.map(function(a) { return (a && (a.message || a.stack || a)) ? String(a.message || a.stack || a) : ''; }).join(' ');
-          if (str.indexOf('WebSocket') !== -1 || str.indexOf('vite-hmr') !== -1 || str.indexOf('closed without opened') !== -1 || str.indexOf('[vite]') !== -1) {
+          if (
+            str.indexOf('WebSocket') !== -1 ||
+            str.indexOf('vite-hmr') !== -1 ||
+            str.indexOf('closed without opened') !== -1 ||
+            str.indexOf('[vite]') !== -1 ||
+            str.indexOf('serviceWorker') !== -1 ||
+            str.indexOf('service worker') !== -1 ||
+            str.indexOf('vite-plugin-pwa') !== -1 ||
+            str.indexOf('unsupported MIME type') !== -1
+          ) {
             return;
           }
           return origConsoleError.apply(console, arguments);
@@ -68,7 +77,13 @@
         window.addEventListener('unhandledrejection', function(e) {
           var reason = e && e.reason;
           var msg = (reason && (reason.message || reason)) ? String(reason.message || reason) : '';
-          if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+          if (
+            msg.indexOf('WebSocket') !== -1 ||
+            msg.indexOf('vite') !== -1 ||
+            msg.indexOf('closed without opened') !== -1 ||
+            msg.indexOf('service worker') !== -1 ||
+            msg.indexOf('ServiceWorker') !== -1
+          ) {
             e.preventDefault();
             e.stopImmediatePropagation();
           }
@@ -76,7 +91,13 @@
 
         window.addEventListener('error', function(e) {
           var msg = (e && e.message) ? String(e.message) : '';
-          if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+          if (
+            msg.indexOf('WebSocket') !== -1 ||
+            msg.indexOf('vite') !== -1 ||
+            msg.indexOf('closed without opened') !== -1 ||
+            msg.indexOf('service worker') !== -1 ||
+            msg.indexOf('ServiceWorker') !== -1
+          ) {
             e.preventDefault();
             e.stopImmediatePropagation();
             return true;

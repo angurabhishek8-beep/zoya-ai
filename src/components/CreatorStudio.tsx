@@ -39,9 +39,35 @@ import { getZoyaResponse } from "../services/geminiService";
 
 type ActiveStudioTab = "music" | "images" | "videos" | "vision" | "history";
 
-export default function CreatorStudio({ onFeedZoyaMessage }: { onFeedZoyaMessage: (msg: string) => void }) {
-  const [activeTab, setActiveTab] = useState<ActiveStudioTab>("images");
+const getMimeFromDataUrl = (dataUrl: string | null, fallback = "image/png"): string => {
+  if (!dataUrl) return fallback;
+  const match = dataUrl.match(/^data:([^;]+);base64,/);
+  return match?.[1] || fallback;
+};
+
+const readApiError = async (res: Response, fallback: string): Promise<string> => {
+  try {
+    const json = await res.json();
+    if (json?.error) return json.error;
+  } catch (_) {}
+  return fallback;
+};
+
+export default function CreatorStudio({
+  onFeedZoyaMessage,
+  initialTab,
+}: {
+  onFeedZoyaMessage: (msg: string) => void;
+  initialTab?: ActiveStudioTab;
+}) {
+  const [activeTab, setActiveTab] = useState<ActiveStudioTab>(initialTab || "images");
   const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // Authentication & Global Subscriptions
   useEffect(() => {
@@ -55,7 +81,7 @@ export default function CreatorStudio({ onFeedZoyaMessage }: { onFeedZoyaMessage
     try {
       await loginWithGoogle();
     } catch (e) {
-      console.error("Sign-in failed", e);
+      console.warn("Sign-in notice:", e);
     }
   };
 
@@ -63,7 +89,7 @@ export default function CreatorStudio({ onFeedZoyaMessage }: { onFeedZoyaMessage
     try {
       await logoutUser();
     } catch (e) {
-      console.error("Sign-out failed", e);
+      console.warn("Sign-out notice:", e);
     }
   };
 
@@ -125,11 +151,31 @@ export default function CreatorStudio({ onFeedZoyaMessage }: { onFeedZoyaMessage
       {/* Dynamic Content Frame */}
       <div className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#08080a] relative flex flex-col">
         <AnimatePresence mode="wait">
-          {activeTab === "images" && <ImagesTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />}
-          {activeTab === "videos" && <VideosTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />}
-          {activeTab === "music" && <MusicTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />}
-          {activeTab === "vision" && <VisionTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />}
-          {activeTab === "history" && <HistoryTab user={user} />}
+          {activeTab === "images" && (
+            <React.Fragment key="images">
+              <ImagesTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />
+            </React.Fragment>
+          )}
+          {activeTab === "videos" && (
+            <React.Fragment key="videos">
+              <VideosTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />
+            </React.Fragment>
+          )}
+          {activeTab === "music" && (
+            <React.Fragment key="music">
+              <MusicTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />
+            </React.Fragment>
+          )}
+          {activeTab === "vision" && (
+            <React.Fragment key="vision">
+              <VisionTab user={user} onFeedZoyaMessage={onFeedZoyaMessage} />
+            </React.Fragment>
+          )}
+          {activeTab === "history" && (
+            <React.Fragment key="history">
+              <HistoryTab user={user} />
+            </React.Fragment>
+          )}
         </AnimatePresence>
       </div>
     </div>
@@ -168,8 +214,11 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
+    const baseImage = isEditMode ? resultImage : null;
     setLoading(true);
-    setResultImage(null);
+    if (!isEditMode) {
+      setResultImage(null);
+    }
     setErrorNotice(null);
 
     try {
@@ -179,32 +228,36 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         body: JSON.stringify({
           prompt,
           aspectRatio,
-          isEdit: isEditMode,
-          editBase64: isEditMode ? resultImage : undefined,
-          editMime: isEditMode ? "image/png" : undefined,
+          isEdit: isEditMode && Boolean(baseImage),
+          editBase64: baseImage || undefined,
+          editMime: baseImage ? getMimeFromDataUrl(baseImage, "image/png") : undefined,
         }),
       });
 
       if (!response.ok) {
-        throw new Error("Gemini Image generation failed.");
+        throw new Error(await readApiError(response, "Gemini Image generation failed."));
       }
 
       const data = await response.json();
       setResultImage(data.imageUrl);
 
       // Save to Firebase (or simulated persistence)
-      await saveDocument("creations", {
-        userId: user?.uid || "anonymous",
-        type: "image",
-        prompt,
-        url: data.imageUrl,
-        aspectRatio,
-        meta: { isEdited: isEditMode },
-      });
+      try {
+        await saveDocument("creations", {
+          userId: user?.uid || "anonymous",
+          type: "image",
+          prompt,
+          url: data.imageUrl,
+          aspectRatio,
+          meta: { isEdited: isEditMode },
+        });
+      } catch (saveErr) {
+        console.warn("Could not persist generated image:", saveErr);
+      }
 
       onFeedZoyaMessage(`Wow, Abhishek, maine pichle generation ko re-render kiya! Yeh naya image kesa laga? Absolute masterpieces generate karti hoon mai!`);
     } catch (e: any) {
-      console.error(e);
+      console.warn("Image generation notice:", e);
       setErrorNotice(e.message || "Failed to finalize image synthesis. Please try again.");
     } finally {
       setLoading(false);
@@ -312,7 +365,7 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
               <div className="flex flex-col items-center gap-2 text-center py-10">
                 <ImageIcon size={42} className="text-white/10 stroke-[1.2]" />
                 <span className="text-xs text-white/50">Your synthesized masterpieces will render here</span>
-                <span className="text-[10px] font-mono text-cyan-500/50">gemini-3.1-flash-image-preview</span>
+                <span className="text-[10px] font-mono text-cyan-500/50">gemini-3.1-flash-lite-image</span>
               </div>
             )}
           </div>
@@ -347,16 +400,26 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
     "Almost done, prepping the vocal download..."
   ];
 
-  // Cycling loaders
+  // Cycling loaders & cleanup created object URLs
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (loading) {
       interval = setInterval(() => {
         setReassuranceIndex((prev) => (prev + 1) % reassuranceMessages.length);
       }, 7000);
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [loading]);
+
+  useEffect(() => {
+    return () => {
+      if (resultVideoUrl && resultVideoUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(resultVideoUrl);
+      }
+    };
+  }, [resultVideoUrl]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -383,12 +446,12 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         body: JSON.stringify({
           prompt,
           imageBytes: videoImageRef,
-          mimeType: videoImageRef ? "image/png" : undefined,
+          mimeType: videoImageRef ? getMimeFromDataUrl(videoImageRef, "image/png") : undefined,
           aspectRatio,
         }),
       });
 
-      if (!response.ok) throw new Error("Veo video engine rejected execution.");
+      if (!response.ok) throw new Error(await readApiError(response, "Veo video engine rejected execution."));
       const { operationName } = await response.json();
 
       // 2. Poll for completion (as required by streaming server patterns)
@@ -407,7 +470,7 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
           body: JSON.stringify({ operationName }),
         });
 
-        if (!statusRes.ok) throw new Error("Error fetching task state.");
+        if (!statusRes.ok) throw new Error(await readApiError(statusRes, "Error fetching task state."));
         const statusData = await statusRes.json();
         
         if (statusData.error) {
@@ -432,23 +495,28 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         body: JSON.stringify({ operationName }),
       });
 
-      if (!downloadRes.ok) throw new Error("Video pipeline download failed.");
+      if (!downloadRes.ok) throw new Error(await readApiError(downloadRes, "Video pipeline download failed."));
       const videoBlob = await downloadRes.blob();
       const videoLocalUrl = URL.createObjectURL(videoBlob);
       setResultVideoUrl(videoLocalUrl);
 
-      // Save metadata to cloud DB (in Firestore or mock database!)
-      await saveDocument("creations", {
-        userId: user?.uid || "anonymous",
-        type: "video",
-        prompt,
-        url: videoLocalUrl,
-        aspectRatio,
-      });
+      // Save metadata to cloud DB (skip ephemeral blob URLs so reloads never show broken video tags)
+      try {
+        await saveDocument("creations", {
+          userId: user?.uid || "anonymous",
+          type: "video",
+          prompt,
+          url: "",
+          aspectRatio,
+          meta: { ephemeral: true },
+        });
+      } catch (saveErr) {
+        console.warn("Could not persist video record:", saveErr);
+      }
 
       onFeedZoyaMessage(`Oh my, Abhishek, look at this high-definition cinematic motion clip I synthesized for you! I'm practically a Hollywood creative director.`);
     } catch (e: any) {
-      console.error(e);
+      console.warn("Video generation notice:", e);
       setErrorNotice(e.message || "Veo model turnover error, please retry.");
     } finally {
       setLoading(false);
@@ -464,7 +532,7 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
             <Video className="text-pink-400" size={18} />
             <span>Motion Director (Veo)</span>
           </h4>
-          <p className="text-xs text-white/50 mt-1">Animate static photos or generate premium video cards from text using veo-3.1-fast-generate-preview.</p>
+          <p className="text-xs text-white/50 mt-1">Animate static photos or generate premium video cards from text using veo-3.1-lite-generate-preview.</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -601,6 +669,14 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
   const [musicImageRef, setMusicImageRef] = useState<string | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (playableTrackUrl && playableTrackUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(playableTrackUrl);
+      }
+    };
+  }, [playableTrackUrl]);
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -626,11 +702,11 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
           prompt,
           type,
           imageData: musicImageRef,
-          imageMime: musicImageRef ? "image/png" : undefined,
+          imageMime: musicImageRef ? getMimeFromDataUrl(musicImageRef, "image/png") : undefined,
         }),
       });
 
-      if (!response.ok) throw new Error("Lyria Synthesis rejected track generation.");
+      if (!response.ok) throw new Error(await readApiError(response, "Lyria Synthesis rejected track generation."));
       const data = await response.json();
 
       // Accumulate audio chunks with Wav decoding
@@ -645,19 +721,23 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
       setPlayableTrackUrl(audioUrl);
       setLyricsBuffer(data.lyrics);
 
-      // Save to Firebase Db / Mock persistence
-      await saveDocument("creations", {
-        userId: user?.uid || "anonymous",
-        type: "music",
-        prompt,
-        url: audioUrl,
-        lyrics: data.lyrics,
-        meta: { trackType: type },
-      });
+      // Save metadata to persistence (skip ephemeral blob URLs so reloads never show broken audio tags)
+      try {
+        await saveDocument("creations", {
+          userId: user?.uid || "anonymous",
+          type: "music",
+          prompt,
+          url: "",
+          lyrics: data.lyrics,
+          meta: { trackType: type, ephemeral: true },
+        });
+      } catch (saveErr) {
+        console.warn("Could not persist music record:", saveErr);
+      }
 
       onFeedZoyaMessage(`Sun lijiye, Abhishek! ${type === 'clip' ? '30 seconds ka custom beat clip' : 'ek complete Indian neural beat'} drop kiya hai maine. Music synthesis is too easy for an intelligent mind!`);
     } catch (e: any) {
-      console.error(e);
+      console.warn("Music compilation notice:", e);
       setErrorNotice(e.message || "Failed to compile track. Please retry.");
     } finally {
       setLoading(false);
@@ -858,7 +938,7 @@ function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
 
       onFeedZoyaMessage(`Abhishek, maine tumhare questions answer kar diye hain. High thinking analytics is my absolute speciality!`);
     } catch (e: any) {
-      console.error(e);
+      console.warn("Model inquiry notice:", e);
       setErrorNotice(e.message || "Failed to complete model inquiry.");
     } finally {
       setLoading(false);
@@ -873,7 +953,7 @@ function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
             <Compass className="text-pink-400" size={18} />
             <span>Oracle Vision (Image/Video Understanding)</span>
           </h4>
-          <p className="text-xs text-white/50 mt-1">Ask questions or analyze dense photos and media files using High Thinking gemini-3.1-pro-preview or googleSearch grounding.</p>
+          <p className="text-xs text-white/50 mt-1">Ask questions or analyze dense photos and media files using High Thinking gemini-3.5-flash-lite or Google Search grounding.</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -952,6 +1032,12 @@ function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
                 <span>{loading ? "Querying mind..." : "Analyze Media Context"}</span>
               </button>
             </div>
+
+            {errorNotice && (
+              <div className="bg-red-500/10 border border-red-500/25 rounded-2xl p-4 text-xs text-red-400">
+                {errorNotice}
+              </div>
+            )}
           </div>
 
           {/* Analysis Viewboard */}
@@ -1025,7 +1111,7 @@ function HistoryTab({ user }: { user: any }) {
         const docs = await getDocuments("creations", user?.uid || "anonymous");
         setItems(docs);
       } catch (e) {
-        console.error(e);
+        console.warn("History fetch notice:", e);
       } finally {
         setLoading(false);
       }
@@ -1067,14 +1153,25 @@ function HistoryTab({ user }: { user: any }) {
 
               {item.type === "video" && (
                 <div className="h-44 bg-neutral-950 rounded-lg overflow-hidden border border-white/5 relative flex items-center justify-center">
-                  <video src={item.url} controls muted className="w-full h-full object-cover" />
+                  {item.url && !item.url.startsWith("blob:") ? (
+                    <video src={item.url} controls muted className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-center px-3">
+                      <FileVideo size={26} className="text-pink-400/70" />
+                      <span className="text-[10px] text-white/45">Session video clip (re-generate to preview)</span>
+                    </div>
+                  )}
                 </div>
               )}
 
               {item.type === "music" && (
                 <div className="h-44 bg-neutral-950 rounded-lg p-3 flex flex-col gap-3 justify-center items-center border border-white/5">
-                  <Music size={28} className="text-cyan-400 animate-pulse" />
-                  <audio src={item.url} controls className="w-full text-xs" />
+                  <Music size={28} className="text-cyan-400" />
+                  {item.url && !item.url.startsWith("blob:") ? (
+                    <audio src={item.url} controls className="w-full text-xs" />
+                  ) : (
+                    <span className="text-[10px] text-white/45 text-center">Session audio clip (lyrics & metadata saved)</span>
+                  )}
                 </div>
               )}
 
@@ -1089,7 +1186,13 @@ function HistoryTab({ user }: { user: any }) {
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-white/90 truncate pr-16">{item.prompt || "No text query"}</span>
                 <div className="flex justify-between items-center text-[9px] font-mono text-white/30">
-                  <span>Created: {new Date(item.createdAt?.seconds ? item.createdAt.seconds * 1000 : item.createdAt || 0).toLocaleDateString()}</span>
+                  <span>
+                    Created: {(() => {
+                      const raw = item.createdAt;
+                      const ms = typeof raw?.seconds === "number" ? raw.seconds * 1000 : Date.parse(String(raw || ""));
+                      return Number.isFinite(ms) ? new Date(ms).toLocaleDateString() : "Recent";
+                    })()}
+                  </span>
                   {item.aspectRatio && <span>Ratio: {item.aspectRatio}</span>}
                 </div>
               </div>

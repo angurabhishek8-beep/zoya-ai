@@ -63,7 +63,16 @@ export default defineConfig(() => {
   console.error = function() {
     var args = Array.prototype.slice.call(arguments);
     var str = args.map(function(a) { return (a && (a.message || a.stack || a)) ? String(a.message || a.stack || a) : ''; }).join(' ');
-    if (str.indexOf('WebSocket') !== -1 || str.indexOf('vite-hmr') !== -1 || str.indexOf('closed without opened') !== -1 || str.indexOf('[vite]') !== -1) {
+    if (
+      str.indexOf('WebSocket') !== -1 ||
+      str.indexOf('vite-hmr') !== -1 ||
+      str.indexOf('closed without opened') !== -1 ||
+      str.indexOf('[vite]') !== -1 ||
+      str.indexOf('serviceWorker') !== -1 ||
+      str.indexOf('service worker') !== -1 ||
+      str.indexOf('vite-plugin-pwa') !== -1 ||
+      str.indexOf('unsupported MIME type') !== -1
+    ) {
       return;
     }
     return origConsoleError.apply(console, arguments);
@@ -72,7 +81,13 @@ export default defineConfig(() => {
   window.addEventListener('unhandledrejection', function(e) {
     var reason = e && e.reason;
     var msg = (reason && (reason.message || reason)) ? String(reason.message || reason) : '';
-    if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+    if (
+      msg.indexOf('WebSocket') !== -1 ||
+      msg.indexOf('vite') !== -1 ||
+      msg.indexOf('closed without opened') !== -1 ||
+      msg.indexOf('service worker') !== -1 ||
+      msg.indexOf('ServiceWorker') !== -1
+    ) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }
@@ -80,7 +95,13 @@ export default defineConfig(() => {
 
   window.addEventListener('error', function(e) {
     var msg = (e && e.message) ? String(e.message) : '';
-    if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1 || msg.indexOf('closed without opened') !== -1) {
+    if (
+      msg.indexOf('WebSocket') !== -1 ||
+      msg.indexOf('vite') !== -1 ||
+      msg.indexOf('closed without opened') !== -1 ||
+      msg.indexOf('service worker') !== -1 ||
+      msg.indexOf('ServiceWorker') !== -1
+    ) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return true;
@@ -164,8 +185,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],
