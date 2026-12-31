@@ -59,7 +59,7 @@ export interface OtherOptionsModalProps {
   hasMemory: boolean;
   onOpenServices: () => void;
   onOpenInstallModal?: () => void;
-  onPlayDemoLine: (line: string, action: BodyAction, expression: FacialExpression) => void;
+  onPlayDemoLine: (line: string, action: BodyAction, expression: FacialExpression, spokenLine?: string) => void;
   girlfriendMode?: boolean;
   onToggleGirlfriendMode?: () => void;
   isAadhaarVerified?: boolean;
@@ -74,11 +74,26 @@ const PRESET_PITCHES = [
 ];
 
 const PREVIEW_LINES = [
-  "Heyyy! It's so nice to hear your voice... tell me, how's your day going?",
-  "Aww, you're so sweet! Hmm... does my voice sound softer and more real now?",
-  "Suno na... I was just thinking about you! Did you smile today?",
-  "Ooh, I love this tone! It feels so warm and cozy, like we're really chatting face to face.",
-  "Acha, tell me something fun! I'm all ears, and I promise I'm smiling right now.",
+  {
+    display: "Hey! It's so nice to hear your voice. How is your day going?",
+    spokenHindi: "नमस्ते! आपकी आवाज़ सुनकर बहुत अच्छा लगा। बताइए, आपका दिन कैसा जा रहा है?",
+  },
+  {
+    display: "You're so sweet! Does my voice sound softer and more natural now?",
+    spokenHindi: "आप बहुत प्यारे हैं! बताइए, क्या अब मेरी आवाज़ पहले से ज़्यादा मधुर और स्वाभाविक लग रही है?",
+  },
+  {
+    display: "Listen, I was just thinking about our next lesson. Did you smile today?",
+    spokenHindi: "सुनिए न, मैं अभी हमारे अगले लेसन के बारे में सोच रही थी। क्या आप आज मुस्कुराए?",
+  },
+  {
+    display: "I love this tone! It feels warm and cozy, like chatting face to face.",
+    spokenHindi: "मुझे यह आवाज़ बहुत पसंद आई! बिल्कुल आमने-सामने बैठकर बात करने जैसा महसूस हो रहा है।",
+  },
+  {
+    display: "Tell me something fun! I'm all ears and ready to listen.",
+    spokenHindi: "चलिए, कुछ मज़ेदार बात बताइए! मैं पूरे ध्यान से आपकी बात सुनने के लिए तैयार हूँ।",
+  },
 ];
 
 const VOICES = [
@@ -90,58 +105,67 @@ const VOICES = [
   { id: "Puck", label: "Puck", desc: "Playful & Cheerful" },
 ];
 
-const DEMO_LINES: { label: string; line: string; action: BodyAction; expression: FacialExpression }[] = [
+const DEMO_LINES: { label: string; line: string; spokenHindi: string; action: BodyAction; expression: FacialExpression }[] = [
   {
-    label: "💃 Nakhra",
-    line: "Excuse me? Itna attitude aur nakhra sambhal paoge? Sassy Zoya is here!",
+    label: "Sassy Attitude",
+    line: "Excuse me? Can you really handle this much confidence and charm?",
+    spokenHindi: "एक्सक्यूज़ मी? क्या आप इतना कॉन्फिडेंस और अंदाज़ संभाल पाएंगे?",
     action: "hand_on_hip",
     expression: "sassy_smirk",
   },
   {
-    label: "🤦‍♀️ Daya Gadbad",
-    line: "Arey Daya! Kuch toh bohot badi gadbad hai! Dimaag ka dahi ho gaya!",
+    label: "Dramatic Surprise",
+    line: "Wait a second! Something really unexpected just happened!",
+    spokenHindi: "अरे रुको! कुछ तो बहुत बड़ी गड़बड़ हो गई है!",
     action: "facepalm",
     expression: "shocked_drama",
   },
   {
-    label: "🙏 Namaste",
-    line: "Namaste Abhishek! Aapka swagat hai Zoya ke digital matrix me.",
+    label: "Warm Greeting",
+    line: "Hello and welcome! It is wonderful to see you inside Zoya.",
+    spokenHindi: "नमस्ते! ज़ोया की दुनिया में आपका बहुत-बहुत स्वागत है।",
     action: "namaste",
     expression: "warm_smile",
   },
   {
-    label: "🤷‍♀️ Mujhe Kya Pata",
-    line: "Mujhe kya pata? Jo man kare karo, meri sunta kaun hai yahan!",
+    label: "Playful Shrug",
+    line: "How would I know? Do whatever you like, nobody ever listens to me anyway!",
+    spokenHindi: "मुझे क्या पता? जो मन करे करो, मेरी सुनता ही कौन है यहाँ!",
     action: "dramatic_shrug",
     expression: "eye_roll",
   },
   {
-    label: "🤔 Thinking",
-    line: "Ek second ruko, dimaag ki batti jal rahi hai, let me think deeply.",
+    label: "Deep Thinking",
+    line: "Give me a moment, let me think through that carefully.",
+    spokenHindi: "एक सेकंड रुकिए, ज़रा गहराई से सोचने दीजिए!",
     action: "thinking_chin",
     expression: "thinking",
   },
   {
-    label: "☝️ Sun Lo",
-    line: "Sun lo dhyan se! Ek hi baar rule bataungi, baar baar nahi!",
+    label: "Listen Closely",
+    line: "Listen carefully! I am only going to explain this rule once.",
+    spokenHindi: "ध्यान से सुन लीजिए! मैं यह नियम सिर्फ़ एक ही बार बताऊँगी।",
     action: "pointing",
     expression: "sassy_smirk",
   },
   {
-    label: "😂 Haha Laugh",
-    line: "Hahaha! Bas karo yaar, itna funny joke maroge toh system overheat ho jayega!",
+    label: "Big Laugh",
+    line: "Haha, stop it! If you tell another joke that funny, my circuits will overheat!",
+    spokenHindi: "हाहाहा! बस कीजिए यार, इतना मज़ेदार चुटकुला सुनाओगे तो मेरा सिस्टम ओवरहीट हो जाएगा!",
     action: "laughing",
     expression: "laughing",
   },
   {
-    label: "🙅‍♀️ Deadpan",
-    line: "Totally boring and unimpressed. Sarcasm level: one hundred percent.",
+    label: "Deadpan",
+    line: "Totally unimpressed. Sarcasm level: one hundred percent.",
+    spokenHindi: "बिल्कुल मज़ा नहीं आया। सरकैज़्म लेवल सौ प्रतिशत है।",
     action: "crossed_arms",
     expression: "deadpan",
   },
   {
-    label: "🙌 Celebration",
-    line: "Wah kamaal kar diya! Shabaash superstar, celebration time!",
+    label: "Celebration",
+    line: "Amazing job! Well done, superstar — it is celebration time!",
+    spokenHindi: "वाह कमाल कर दिया! शाबाश सुपरस्टार, अब तो जश्न का वक़्त है!",
     action: "celebration",
     expression: "warm_smile",
   },
@@ -216,15 +240,15 @@ export default function OtherOptionsModal({
 
     try {
       setIsPlayingTest(true);
-      const line = PREVIEW_LINES[testLineIndex % PREVIEW_LINES.length];
+      const preview = PREVIEW_LINES[testLineIndex % PREVIEW_LINES.length];
       setTestLineIndex((prev) => prev + 1);
 
       const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
-      const audioBase64 = await getZoyaAudio(line, voiceName, personaMode);
+      const audioBase64 = await getZoyaAudio(preview.spokenHindi, voiceName, personaMode);
       if (audioBase64) {
         await playPCM(audioBase64, pitch);
       } else {
-        await speakFallback(line, pitch);
+        await speakFallback(preview.spokenHindi, pitch);
       }
     } catch (err) {
       console.warn("Test playback notice:", err);
@@ -335,7 +359,7 @@ export default function OtherOptionsModal({
                       ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
                       : "bg-amber-400/20 text-amber-300 border-amber-400/40"
                   }`}>
-                    {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Hindi Default)"}
+                    {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Default)"}
                   </span>
                 </div>
 
@@ -354,12 +378,12 @@ export default function OtherOptionsModal({
                     <div className="flex items-center justify-between text-xs font-serif font-bold">
                       <span className="flex items-center gap-1.5">
                         <Sparkles size={13} className="text-amber-400" />
-                        Language Coaching (Hindi Default)
+                        Language Coaching (Default)
                       </span>
                       {!girlfriendMode && <Check size={14} className="text-amber-400" />}
                     </div>
                     <p className="text-[11px] text-amber-200/70 font-sans leading-relaxed">
-                      Converse in sweet Hindi by default, practice English &amp; Hindi fluency, grammar fixes, and dialogues.
+                      All text is shown in English while Zoya always speaks to you in sweet Hindi for practice and coaching.
                     </p>
                   </button>
 
@@ -505,7 +529,7 @@ export default function OtherOptionsModal({
                         </div>
                         <div className="mt-2">
                           <div className="text-xs font-semibold text-white">{b.label}</div>
-                          <div className="text-[10px] text-white/45 truncate">{b.hindiLabel}</div>
+                          <div className="text-[10px] text-white/45 truncate">{b.description}</div>
                         </div>
                       </button>
                     );
@@ -714,7 +738,7 @@ export default function OtherOptionsModal({
                     key={i}
                     type="button"
                     onClick={() => {
-                      onPlayDemoLine(d.line, d.action, d.expression);
+                      onPlayDemoLine(d.line, d.action, d.expression, d.spokenHindi);
                       onClose();
                     }}
                     className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-left transition group cursor-pointer"

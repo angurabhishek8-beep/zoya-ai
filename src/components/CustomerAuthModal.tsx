@@ -51,7 +51,21 @@ export interface CustomerAuthModalProps {
   verifiedData?: { maskedAadhaar?: string; age?: number } | null;
   isTrialExpired?: boolean;
   guestTimeLeft?: number;
-  onStartGuestTrial?: (name: string) => void;
+  onStartGuestTrial?: (name: string) => Promise<void> | void;
+}
+
+async function parseJsonSafe(res: Response): Promise<any> {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text.slice(0, 180) || `HTTP ${res.status}` };
+  }
+}
+
+function normalizeDialCode(code: string): string {
+  return code.split("-")[0] || "+91";
 }
 
 export default function CustomerAuthModal({
@@ -155,7 +169,8 @@ export default function CustomerAuthModal({
     setErrorMessage("");
     setSuccessNotice("");
 
-    const fullPhone = `${countryCode} ${cleanDigits}`;
+    const dialCode = normalizeDialCode(countryCode);
+    const fullPhone = `${dialCode} ${cleanDigits}`;
 
     try {
       const res = await fetch("/api/auth/phone/send-otp", {
@@ -163,7 +178,7 @@ export default function CustomerAuthModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phoneNumber: fullPhone, name: name.trim() || undefined }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.success) {
         setErrorMessage(data.error || "Failed to send verification code. Please try again.");
         return;
@@ -192,7 +207,8 @@ export default function CustomerAuthModal({
     setErrorMessage("");
     setSuccessNotice("");
 
-    const fullPhone = `${countryCode} ${phoneNumber.replace(/[\s\-\(\)]/g, "")}`;
+    const dialCode = normalizeDialCode(countryCode);
+    const fullPhone = `${dialCode} ${phoneNumber.replace(/[\s\-\(\)]/g, "")}`;
 
     try {
       const res = await fetch("/api/auth/phone/verify-otp", {
@@ -204,7 +220,7 @@ export default function CustomerAuthModal({
           name: name.trim() || undefined,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.verified) {
         setErrorMessage(data.error || "Verification failed. Please check your code.");
         return;
@@ -258,7 +274,7 @@ export default function CustomerAuthModal({
 
     try {
       if (onStartGuestTrial) {
-        onStartGuestTrial(guestName);
+        await onStartGuestTrial(guestName);
       } else {
         const cred = await signInAnonymously(auth);
         await updateProfile(cred.user, { displayName: guestName });
@@ -441,6 +457,24 @@ export default function CustomerAuthModal({
               <Mail size={13} className="text-amber-400" />
               <span>Email</span>
             </button>
+            {currentCustomer && currentCustomer.isGuest && !isTrialExpired && (
+              <button
+                onClick={() => {
+                  setActiveTab("profile");
+                  setErrorMessage("");
+                  setSuccessNotice("");
+                  loadInquiries(currentCustomer.id);
+                }}
+                className={`flex-1 py-2 md:py-2.5 rounded-xl font-serif font-medium transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${
+                  activeTab === "profile"
+                    ? "bg-gradient-to-r from-amber-500/25 via-yellow-500/15 to-amber-600/25 border border-amber-400/50 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)] font-bold"
+                    : "text-amber-200/50 hover:text-amber-200 hover:bg-amber-400/5"
+                }`}
+              >
+                <UserIcon size={13} className="text-amber-400" />
+                <span>Profile</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -536,7 +570,7 @@ export default function CustomerAuthModal({
                     <div>
                       <span className="text-[11px] text-amber-200/60 block">Code sent to:</span>
                       <span className="font-mono text-sm font-bold text-amber-100">
-                        {countryCode} {phoneNumber}
+                        {normalizeDialCode(countryCode)} {phoneNumber}
                       </span>
                     </div>
                     <button

@@ -49,6 +49,25 @@ export interface AadhaarVerificationModalProps {
   } | null;
 }
 
+async function parseJsonSafe(res: Response): Promise<any> {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { error: text.slice(0, 180) || `HTTP ${res.status}` };
+  }
+}
+
+function getMaxAdultDob(): string {
+  const today = new Date();
+  const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+  const y = maxDate.getFullYear();
+  const m = String(maxDate.getMonth() + 1).padStart(2, "0");
+  const d = String(maxDate.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export default function AadhaarVerificationModal({
   isOpen,
   onClose,
@@ -57,6 +76,8 @@ export default function AadhaarVerificationModal({
   isAlreadyVerified = false,
   verifiedData,
 }: AadhaarVerificationModalProps) {
+  const maxAdultDob = getMaxAdultDob();
+  const maxAdultYear = maxAdultDob.slice(0, 4);
   const [activeTab, setActiveTab] = useState<"card_scan" | "manual_number">("card_scan");
 
   // Manual Tab Form States
@@ -138,7 +159,7 @@ export default function AadhaarVerificationModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.verified) {
         throw new Error(data.error || "Aadhaar Card verification was unsuccessful. Please check card clarity and DOB.");
       }
@@ -204,7 +225,7 @@ export default function AadhaarVerificationModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.verified) {
         throw new Error(data.error || "Aadhaar verification failed.");
       }
@@ -547,13 +568,13 @@ export default function AadhaarVerificationModal({
                   <input
                     type="date"
                     required
-                    max="2008-12-31"
+                    max={maxAdultDob}
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-amber-400/25 text-amber-100 text-xs md:text-sm focus:outline-none focus:border-amber-400"
                   />
                   <p className="text-[10px] text-amber-200/50">
-                    Must be born on or before 2008 to meet the 18+ requirement.
+                    Must be born on or before {maxAdultDob} ({maxAdultYear}) to meet the 18+ requirement.
                   </p>
                 </div>
 

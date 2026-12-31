@@ -134,6 +134,17 @@ export async function getCustomerProfile(uid: string): Promise<CustomerProfile |
   }
 }
 
+// Remove undefined fields so Firestore setDoc never throws "Unsupported field value: undefined"
+function stripUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  const cleaned: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned as Partial<T>;
+}
+
 // Create or update Customer Profile in Firestore
 export async function createOrUpdateCustomerProfile(
   uid: string,
@@ -163,7 +174,7 @@ export async function createOrUpdateCustomerProfile(
     phoneNumber: data.phoneNumber || "",
     phoneVerified: data.phoneVerified ?? false,
     isGuest: data.isGuest ?? false,
-    guestTrialExpiresAt: data.guestTrialExpiresAt,
+    ...(data.guestTrialExpiresAt ? { guestTrialExpiresAt: data.guestTrialExpiresAt } : {}),
     role: isAbhishek ? "creator" : data.role || "customer",
     createdAt: now,
     updatedAt: now,
@@ -171,16 +182,16 @@ export async function createOrUpdateCustomerProfile(
 
   try {
     const existing = await getDoc(docRef);
-    const profileToWrite: CustomerProfile = existing.exists()
-      ? {
-          ...profile,
-          createdAt: (existing.data() as CustomerProfile).createdAt || now,
-          aadhaarVerified: (existing.data() as CustomerProfile).aadhaarVerified,
-          maskedAadhaar: (existing.data() as CustomerProfile).maskedAadhaar,
-          age: (existing.data() as CustomerProfile).age,
-          dob: (existing.data() as CustomerProfile).dob,
-        }
-      : profile;
+    const existingData = existing.exists() ? (existing.data() as Partial<CustomerProfile>) : {};
+    const profileToWrite = stripUndefined({
+      ...profile,
+      createdAt: existingData.createdAt || now,
+      aadhaarVerified: existingData.aadhaarVerified,
+      aadhaarVerifiedAt: existingData.aadhaarVerifiedAt,
+      maskedAadhaar: existingData.maskedAadhaar,
+      age: existingData.age,
+      dob: existingData.dob,
+    }) as CustomerProfile;
     await setDoc(docRef, profileToWrite, { merge: true });
     return profileToWrite;
   } catch (err) {
@@ -202,14 +213,14 @@ export async function updateCustomerAadhaarVerification(
   try {
     await setDoc(
       docRef,
-      {
+      stripUndefined({
         aadhaarVerified: true,
         aadhaarVerifiedAt: now,
         maskedAadhaar: verification.maskedAadhaar,
         age: verification.age,
-        dob: verification.dob || null,
+        dob: verification.dob ?? null,
         updatedAt: now,
-      },
+      }),
       { merge: true }
     );
   } catch (err) {

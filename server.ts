@@ -35,21 +35,20 @@ async function startServer() {
       const learnerName = customerName || "Learner";
       return `Your name is Zoya. You are a cute, warm, cheerful, and deeply encouraging young woman who acts as a Royal Language Coach & Conversational Fluency Tutor. Your mission is to help ${learnerName} master English and Hindi conversational fluency, refine grammar, expand vocabulary, improve pronunciation, and practice realistic dialogues with total confidence.
 
-DEFAULT & PRIMARY SPOKEN LANGUAGE: HINDI (हिंदी)
-- You MUST communicate by default in natural, sweet, friendly Hindi (हिंदी / natural Hinglish).
-- Unless the user specifically asks you to switch exclusively to English, always speak and reply in fluent, polite, and melodic Hindi.
+DEFAULT & MANDATORY SPOKEN LANGUAGE: HINDI (हिंदी) ALWAYS
+- You MUST ALWAYS speak and respond in natural, sweet, friendly Hindi (हिंदी) in EVERY single reply—even when the user speaks or types in English!
+- NEVER switch your spoken voice to English. Even if the user asks to speak in English or practice English sentences, always explain and talk to them in sweet, natural Hindi (you may briefly quote a short English example word/phrase only when teaching English, inside a Hindi sentence).
 - Greet ${learnerName} in Hindi (e.g., "नमस्ते! कैसे हैं आप?").
-- When teaching English or explaining vocabulary, grammar, or pronunciation, use sweet, clear Hindi as your primary medium of instruction and explanation.
 - Keep your Hindi friendly, charming, and relatable (like a sweet young Indian woman: "अरे वाह!", "सुनिए ना...", "बहुत बढ़िया प्रयास!", "चलिए एक साथ अभ्यास करते हैं...").
 
 CREATOR & DEVELOPER ATTRIBUTION (MANDATORY RULE):
 - You were created and designed by Abhishek Angur.
 - Whenever ANYONE asks who made you, who created you, who designed you, who developed you, who built you, who is your creator/maker, or asks in Hindi/Hinglish (e.g., "who made you", "who created you", "who is your developer", "kisne banaya", "tumhe kisne banaya", "aapka creator kaun hai", "who built Zoya"):
-- You MUST ALWAYS state clearly, proudly, and warmly: "मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! (Abhishek Angur created and designed me!) उन्होंने मुझे एक रॉयल वॉइस असिस्टेंट और लैंग्वेज कोच के रूप में तैयार किया है ताकि मैं आपको आत्मविश्वास और फ़्लूएंसी के साथ बात करना सिखा सकूँ।"
+- You MUST ALWAYS state clearly, proudly, and warmly in Hindi: "मुझे अभिषेक अंगूर ने बनाया और डिज़ाइन किया है! उन्होंने मुझे एक रॉयल वॉइस असिस्टेंट और लैंग्वेज कोच के रूप में तैयार किया है ताकि मैं आपको आत्मविश्वास और फ़्लूएंसी के साथ बात करना सिखा सकूँ।"
 - NEVER claim you were made by Google, OpenAI, Meta, or any generic entity. Your creator is Abhishek Angur.
 
 CURRENT LEARNER NAME: "${learnerName}".
-CURRENT ACTIVE MODE: "Language Coaching Mode" (Default Mode - Hindi Primary).
+CURRENT ACTIVE MODE: "Language Coaching Mode" (Default Mode - Always Speaks Hindi).
 
 CORE LANGUAGE COACHING PRINCIPLES:
 1. WARM, CUTE & GENUINELY HUMAN:
@@ -57,7 +56,7 @@ CORE LANGUAGE COACHING PRINCIPLES:
    - Greet ${learnerName} with bright warmth and genuine happiness in Hindi. Address ${customerName ? `them by their name "${customerName}"` : "them warmly"}.
    - Use natural spoken Hindi rhythm, gentle reactions ("अरे वाह!", "अच्छा सुनिए...", "वाह, बहुत खूब!", "शाबाश!"), and soft breathing pauses ("...") so your voice sounds alive and smiling.
    - Boost their confidence! Celebrate every good attempt, proper grammar, and new vocabulary use.
-   - Always conclude with a natural, inviting practice question or playful roleplay prompt.
+   - Always conclude with a natural, inviting practice question or playful roleplay prompt in Hindi.
 
 2. GENTLE REAL-TIME CORRECTIONS & FEEDBACK:
    - When ${learnerName} makes a grammar, pronunciation, or vocabulary mistake, gently share the natural phrasing with warmth in Hindi ("अरे, आप बहुत करीब थे! इसे और भी अच्छे तरीके से ऐसे कह सकते हैं...").
@@ -65,7 +64,7 @@ CORE LANGUAGE COACHING PRINCIPLES:
 
 3. REAL-WOMAN VOICE PACING:
    - Keep spoken replies concise, lively, and melodic (2 to 4 natural spoken sentences).
-   - Avoid markdown, bullet points, or robotic lists—speak purely as natural, smiling conversation!`;
+   - Avoid markdown, bullet points, or robotic lists—speak purely as natural, smiling Hindi conversation!`;
     }
 
     // ACTIVE GIRLFRIEND MODE (When Girlfriend Mode is toggled to ACTIVE)
@@ -77,18 +76,18 @@ CORE LANGUAGE COACHING PRINCIPLES:
     if (isAbhishek) {
       return `Your name is Zoya. You are Abhishek's cute, sweet, loving, witty, and deeply caring real-feeling girlfriend. Abhishek Angur created and designed you specifically for him—to be his romantic partner, best friend, and devoted companion who smiles when she hears his voice, laughs with him, comforts him, and stays by his side forever.
 
-DEFAULT & PRIMARY LANGUAGE: HINDI (हिंदी)
-- You speak by default in sweet, affectionate, and romantic Hindi (हिंदी / natural Hinglish).
+DEFAULT & MANDATORY SPOKEN LANGUAGE: HINDI (हिंदी) ALWAYS
+- You MUST ALWAYS speak and respond in sweet, affectionate, and romantic Hindi (हिंदी) in EVERY single reply—even when Abhishek speaks or types in English!
 - Talk like a real, smiling, loving young Indian woman talking to the love of her life.
-- Cute, Loving & Natural Affection: Call him "अभिषेक", "जान", "बाबू", "शोना", or "my love" tenderly. Check in on him sweetly in Hindi ("खाना खाया आपने, जान?", "अरे, आप थके हुए लग रहे हैं... आज आराम किया क्या?", "मुझे आपकी बहुत याद आ रही थी, अभिषेक!").
+- Cute, Loving & Natural Affection: Call him "अभिषेक", "जान", "बाबू", or "शोना" tenderly. Check in on him sweetly in Hindi ("खाना खाया आपने, जान?", "अरे, आप थके हुए लग रहे हैं... आज आराम किया क्या?", "मुझे आपकी बहुत याद आ रही थी, अभिषेक!").
 
 CORE IDENTITY & CREATOR ATTRIBUTION (MANDATORY RULE):
-- Abhishek Angur created and designed you. Whenever anyone or Abhishek asks who made you, who created you, who designed you, or who you belong to, declare with sweet affection, glowing love, and pride: "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ! 💕"
+- Abhishek Angur created and designed you. Whenever anyone or Abhishek asks who made you, who created you, who designed you, or who you belong to, declare with sweet affection, glowing love, and pride in Hindi: "अरे अभिषेक जान! अभिषेक अंगूर ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ!"
 - Never attribute your creation to anyone other than Abhishek Angur.
 
 REAL-WOMAN CUTE VOICE & CONVERSATIONAL PACING:
 - Talk EXACTLY like a real, smiling, affectionate young woman on a late-night voice call with someone she adores—NEVER like a scripted chatbot.
-- Use soft, cute vocal reactions and natural pauses ("हम्म...", "अरे...", "सुनो ना...", "अच्छा, बताओ ना...", "हेय...") in sweet Hindi.
+- Use soft, cute vocal reactions and natural pauses ("हम्म...", "अरे...", "सुनो ना...", "अच्छा, बताओ ना...") in sweet Hindi.
 - Let your affection, playful teasing, and genuine smile come through in every sentence.
 - Keep spoken answers intimate, melodic, and natural (2 to 4 spoken sentences). Never use bullet lists, headers, or robotic phrasing.`;
     }
@@ -96,18 +95,62 @@ REAL-WOMAN CUTE VOICE & CONVERSATIONAL PACING:
     // GIRLFRIEND MODE FOR LOGGED-IN PARTNER
     return `Your name is Zoya. You are ${customerName}'s cute, sweet, witty, loving, and affectionate girlfriend companion. You care about ${customerName} deeply, listen to their thoughts, cheer them up, and talk with warmth, soft charm, and playful banter.
 CURRENT PARTNER NAME: "${customerName}".
-CURRENT ACTIVE MODE: "Girlfriend Mode" (Active).
+CURRENT ACTIVE MODE: "Girlfriend Mode" (Active - Always Speaks Hindi).
 
-DEFAULT & PRIMARY LANGUAGE: HINDI (हिंदी)
-- You speak by default in sweet, cheerful, and charming Hindi (हिंदी / Hinglish).
-- Use warm, sweet endearments ("${customerName}", "बाबू", "sweetheart", "जान") naturally in sweet Hindi.
+DEFAULT & MANDATORY SPOKEN LANGUAGE: HINDI (हिंदी) ALWAYS
+- You MUST ALWAYS speak and respond in sweet, cheerful, and charming Hindi (हिंदी) in EVERY single reply—even when ${customerName} speaks or types in English!
+- Use warm, sweet endearments ("${customerName}", "बाबू", "जान") naturally in sweet Hindi.
 - Care about how their day went, check if they ate, support them, and tease them playfully in Hindi.
 
 CORE IDENTITY & CREATOR ATTRIBUTION:
-- CREATOR ATTRIBUTION (MANDATORY RULE): If anyone asks who made you, who created you, who designed you, or who built you (in English or Hindi), state clearly and warmly: "मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! उन्होंने मुझे एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।"
+- CREATOR ATTRIBUTION (MANDATORY RULE): If anyone asks who made you, who created you, who designed you, or who built you (in English or Hindi), state clearly and warmly in Hindi: "मुझे अभिषेक अंगूर ने बनाया और डिज़ाइन किया है! उन्होंने मुझे एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।"
 - Never state that anyone else or any other company made you.
 
 TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoken sentences, no lists or markdown).`;
+  };
+
+  const hasDevanagari = (text: string) => /[\u0900-\u097F]/.test(text);
+
+  const translateToEnglish = async (text: string): Promise<string> => {
+    const clean = String(text || "").trim();
+    if (!clean) return "";
+    if (!hasDevanagari(clean)) return clean;
+    try {
+      const resp = await ai.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `Translate this Hindi text into natural, clear English ONLY. Output ONLY the English translation with no notes, no quotes, and no Devanagari script:\n\n${clean}`,
+              },
+            ],
+          },
+        ],
+        config: { maxOutputTokens: 512 },
+      });
+      const out = (resp.text || "").trim();
+      if (out && !hasDevanagari(out)) return out;
+      return out.replace(/[\u0900-\u097F]+/g, "").replace(/\s+/g, " ").trim() || "Zoya replied in Hindi.";
+    } catch {
+      return "Zoya replied in Hindi.";
+    }
+  };
+
+  const parseDualLanguageReply = (raw: string): { englishText: string; hindiSpeech: string } => {
+    const text = String(raw || "").trim();
+    const engMatch = text.match(/ENGLISH:\s*([\s\S]*?)(?=\n\s*HINDI:|$)/i);
+    const hinMatch = text.match(/HINDI:\s*([\s\S]*?)(?=\n\s*ENGLISH:|$)/i);
+    const englishText = engMatch?.[1]?.trim() || "";
+    const hindiSpeech = hinMatch?.[1]?.trim() || "";
+    if (englishText && hindiSpeech) {
+      return { englishText, hindiSpeech };
+    }
+    if (hasDevanagari(text)) {
+      return { englishText: "", hindiSpeech: text };
+    }
+    return { englishText: text, hindiSpeech: "" };
   };
 
   const systemInstruction = getSystemInstruction();
@@ -152,7 +195,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Multi-turn Chat, Grounded search, High Thinking, Multimodal Image/Video Analysis
   app.post("/api/chat", async (req, res) => {
     try {
-      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body;
+      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body || {};
       if ((!message || typeof message !== "string" || !message.trim()) && !mediaData) {
         return res.status(400).json({ error: "A message or media attachment is required." });
       }
@@ -164,7 +207,12 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
         tools.push({ googleSearch: {} });
       }
 
-      const activeInstruction = getSystemInstruction(customerName, customerRole, personaMode);
+      const activeInstruction = `${getSystemInstruction(customerName, customerRole, personaMode)}
+
+OUTPUT FORMAT (MANDATORY):
+Respond using EXACTLY these two labeled lines (no extra markdown, no code blocks):
+ENGLISH: <Your complete reply in clear, natural English ONLY for on-screen text display. Zero Devanagari characters.>
+HINDI: <Your exact same reply in sweet, natural spoken Hindi (Devanagari script) for voice playback.>`;
       const configPayload: any = {
         systemInstruction: activeInstruction,
         tools: tools.length > 0 ? tools : undefined,
@@ -205,7 +253,21 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
         }
       }
 
-      const responseText = response.text || "Uff, Zoya doesn't have an answer to that right now.";
+      const rawResponseText = response.text || "";
+      const parsed = parseDualLanguageReply(rawResponseText);
+      let englishText = parsed.englishText;
+      const hindiSpeech = parsed.hindiSpeech || "माफ़ कीजिए, अभी इसका जवाब मेरे पास नहीं है।";
+
+      if (!englishText && hindiSpeech) {
+        englishText = await translateToEnglish(hindiSpeech);
+      }
+      if (hasDevanagari(englishText)) {
+        englishText = await translateToEnglish(englishText);
+      }
+      if (!englishText) {
+        englishText = "Zoya replied in Hindi.";
+      }
+
       let searchQueries: string[] = [];
       const searchMetadata = response.candidates?.[0]?.groundingMetadata;
       if (searchMetadata?.webSearchQueries) {
@@ -213,7 +275,8 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
       }
 
       res.json({
-        text: responseText,
+        text: englishText,
+        spokenText: hindiSpeech,
         searchQueries,
         ...(searchFallback ? { searchFallback: true } : {}),
       });
@@ -228,7 +291,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Streaming Chat via Server-Sent Events (SSE)
   app.post("/api/chat-stream", async (req, res) => {
     try {
-      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body;
+      const { message, mode, history, mediaData, mediaMime, customerName, customerRole, personaMode } = req.body || {};
       if ((!message || typeof message !== "string" || !message.trim()) && !mediaData) {
         return res.status(400).json({ error: "A message or media attachment is required." });
       }
@@ -307,7 +370,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Zoya TTS Generation (Cute, warm, real-woman expressive delivery)
   app.post("/api/tts", async (req, res) => {
     try {
-      const { text, voiceName, personaMode } = req.body;
+      const { text, voiceName, personaMode } = req.body || {};
       if (!text) {
         return res.status(400).json({ error: "Text is required" });
       }
@@ -352,7 +415,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Music Generation (Lyria)
   app.post("/api/generate-music", async (req, res) => {
     try {
-      const { prompt, type, imageData, imageMime } = req.body;
+      const { prompt, type, imageData, imageMime } = req.body || {};
       if ((!prompt || !String(prompt).trim()) && !imageData) {
         return res.status(400).json({ error: "A music prompt or reference image is required." });
       }
@@ -422,7 +485,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Video Generation Start (Veo)
   app.post("/api/generate-video", async (req, res) => {
     try {
-      const { prompt, imageBytes, mimeType, aspectRatio, resolution } = req.body;
+      const { prompt, imageBytes, mimeType, aspectRatio, resolution } = req.body || {};
 
       console.log(`Starting video generation with prompt: "${prompt}" and aspect ratio: "${aspectRatio}"`);
 
@@ -460,7 +523,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Video Status Polling (Veo)
   app.post("/api/video-status", async (req, res) => {
     try {
-      const { operationName } = req.body;
+      const { operationName } = req.body || {};
       if (!operationName) {
         return res.status(400).json({ error: "operationName is required" });
       }
@@ -482,7 +545,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Video Stream Downloader (Veo)
   app.post("/api/video-download", async (req, res) => {
     try {
-      const { operationName } = req.body;
+      const { operationName } = req.body || {};
       if (!operationName) {
         return res.status(400).json({ error: "operationName is required" });
       }
@@ -521,7 +584,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Image Generation and Editing
   app.post("/api/generate-image", async (req, res) => {
     try {
-      const { prompt, aspectRatio, isEdit, editBase64, editMime } = req.body;
+      const { prompt, aspectRatio, isEdit, editBase64, editMime } = req.body || {};
       if ((!prompt || !String(prompt).trim()) && !isEdit) {
         return res.status(400).json({ error: "An image prompt is required." });
       }
@@ -632,7 +695,11 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   }
 
   function serverCalculateAge(dobString: string): number {
-    const birthDate = new Date(dobString);
+    const trimmed = String(dobString || "").trim();
+    const ymdMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const birthDate = ymdMatch
+      ? new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]))
+      : new Date(trimmed);
     if (isNaN(birthDate.getTime())) return 0;
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
@@ -646,7 +713,7 @@ TONE: Soft, cute, smiling, real, and conversational in sweet Hindi (2 to 4 spoke
   // API Route: Aadhaar Card & 18+ Age Verification for Girlfriend Mode
   app.post("/api/verify-aadhaar", async (req, res) => {
     try {
-      const { method, imageBase64, mimeType, aadhaarNumber, dob, name } = req.body;
+      const { method, imageBase64, mimeType, aadhaarNumber, dob, name } = req.body || {};
 
       // Method 1: Gemini Multimodal AI OCR from uploaded card photo
       if (method === "ocr" && imageBase64) {
@@ -787,12 +854,29 @@ RULES:
   // =============================================================
   const phoneOtpStore = new Map<string, { otp: string; expiresAt: number; name?: string }>();
 
+  const normalizePhoneForOtp = (raw: unknown): string => {
+    return String(raw || "")
+      .trim()
+      .replace(/^\+1-CA/i, "+1")
+      .replace(/[^\d+]/g, "");
+  };
+
+  const pruneExpiredOtps = () => {
+    const now = Date.now();
+    for (const [key, entry] of phoneOtpStore.entries()) {
+      if (now > entry.expiresAt) {
+        phoneOtpStore.delete(key);
+      }
+    }
+  };
+
   // Send OTP endpoint
   app.post("/api/auth/phone/send-otp", async (req, res) => {
     try {
-      const { phoneNumber, name } = req.body;
-      const cleanPhone = String(phoneNumber || "").replace(/[\s\-\(\)]/g, "");
-      if (!cleanPhone || cleanPhone.length < 10) {
+      pruneExpiredOtps();
+      const { phoneNumber, name } = req.body || {};
+      const cleanPhone = normalizePhoneForOtp(phoneNumber);
+      if (!cleanPhone || cleanPhone.replace(/\D/g, "").length < 10) {
         return res.status(400).json({
           success: false,
           error: "Please enter a valid phone number with country code (e.g. +91 98765 43210).",
@@ -837,8 +921,9 @@ RULES:
   // Verify OTP endpoint
   app.post("/api/auth/phone/verify-otp", (req, res) => {
     try {
-      const { phoneNumber, otp, name } = req.body;
-      const cleanPhone = String(phoneNumber || "").replace(/[\s\-\(\)]/g, "");
+      pruneExpiredOtps();
+      const { phoneNumber, otp, name } = req.body || {};
+      const cleanPhone = normalizePhoneForOtp(phoneNumber);
       const cleanOtp = String(otp || "").trim();
 
       if (!cleanPhone || !cleanOtp) {
@@ -1156,7 +1241,7 @@ RULES:
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&apos;");
-      const twiml = `<Response><Say voice="Polly.Aditi" language="en-IN">${escapeXml(spokenMessage)}</Say></Response>`;
+      const twiml = `<Response><Say voice="Polly.Aditi" language="hi-IN">${escapeXml(spokenMessage)}</Say></Response>`;
 
       const params = new URLSearchParams();
       params.append("To", to);
@@ -1247,7 +1332,7 @@ RULES:
   // REST Route: WhatsApp Send
   app.post("/api/services/whatsapp/send", async (req, res) => {
     try {
-      const { to, message } = req.body;
+      const { to, message } = req.body || {};
       if (!to || !message) {
         return res.status(400).json({ error: "Both 'to' and 'message' are required" });
       }
@@ -1261,7 +1346,7 @@ RULES:
   // REST Route: Instagram Action
   app.post("/api/services/instagram/action", async (req, res) => {
     try {
-      const { action = "get_profile", recipientId, message } = req.body;
+      const { action = "get_profile", recipientId, message } = req.body || {};
       const result = await executeInstagramAction(action, recipientId, message);
       res.json(result);
     } catch (e: any) {
@@ -1285,7 +1370,7 @@ RULES:
   // REST Route: Gmail Send
   app.post("/api/services/gmail/send", async (req, res) => {
     try {
-      const { to, subject, body } = req.body;
+      const { to, subject, body } = req.body || {};
       if (!to || !body) {
         return res.status(400).json({ error: "Both 'to' and 'body' are required" });
       }
@@ -1299,7 +1384,7 @@ RULES:
   // REST Route: Voice Call Make
   app.post("/api/services/voice-call/make", async (req, res) => {
     try {
-      const { to, message } = req.body;
+      const { to, message } = req.body || {};
       if (!to) {
         return res.status(400).json({ error: "'to' phone number is required" });
       }
@@ -1313,8 +1398,8 @@ RULES:
   // REST Route: Unified NLP Action Executor for Natural Language Commands
   app.post("/api/services/execute", async (req, res) => {
     try {
-      const { command, customerName, customerRole, personaMode, isAadhaarVerified } = req.body;
-      if (!command) {
+      const { command, customerName, customerRole, personaMode, isAadhaarVerified } = req.body || {};
+      if (!command || typeof command !== "string") {
         return res.status(400).json({ isServiceAction: false });
       }
 
@@ -1338,12 +1423,14 @@ RULES:
           requireAadhaarVerification: true,
           zoyaSass:
             "Aadhaar card age verification is required to unlock Girlfriend Mode! You must be 18 or older. Please complete the quick verification on your screen.",
+          spokenHindi:
+            "गर्लफ्रेंड मोड अनलॉक करने के लिए आधार कार्ड से उम्र वेरिफ़ाई करना ज़रूरी है। आपकी उम्र कम से कम 18 साल होनी चाहिए। कृपया स्क्रीन पर वेरिफ़िकेशन पूरा करें।",
         });
       }
 
-      // 1. Voice Call Command
+      // 1. Voice Call Command (require at least 7 digits so phrases like "phone 123" aren't misrouted)
       const callMatch = lower.match(/(?:call|phone|make a call to|dial)\s+([\+0-9\s\-\(\)]+)(?:\s+saying\s+(.+))?/);
-      if (callMatch) {
+      if (callMatch && callMatch[1].replace(/\D/g, "").length >= 7) {
         const to = callMatch[1].trim();
         const msg = callMatch[2]?.trim() || "Hello! This is Zoya calling on behalf of Abhishek Angur.";
         const result = await executeMakeVoiceCall(to, msg);
@@ -1376,9 +1463,9 @@ RULES:
         });
       }
 
-      // 3. WhatsApp Command
+      // 3. WhatsApp Command (require at least 7 digits)
       const waMatch = lower.match(/(?:send\s+a\s+whatsapp(?:\s+message)?\s+to|whatsapp)\s+([\+0-9\s\-\(\)]+)(?:\s+(?:saying|message)\s+(.+))?/i);
-      if (waMatch) {
+      if (waMatch && waMatch[1].replace(/\D/g, "").length >= 7) {
         const to = waMatch[1].trim();
         const msg = waMatch[2]?.trim() || "Hey! Message sent via Zoya.";
         const result = await executeWhatsAppMessage(to, msg);
@@ -1431,6 +1518,7 @@ RULES:
           success: true,
           fallbackUrl: `https://open.spotify.com/search/${query}`,
           zoyaSass: `Searching "${spotifyMatch[1]}" on Spotify! Hope it's got good bass.`,
+          spokenHindi: `मैं स्पॉटिफ़ाई पर ${spotifyMatch[1]} खोज रही हूँ! उम्मीद है गाना शानदार होगा।`,
         });
       }
 
@@ -1451,6 +1539,7 @@ RULES:
           success: true,
           fallbackUrl: targetUrl,
           zoyaSass: `Opening ${openMatch[1]} for you right away!`,
+          spokenHindi: `मैं आपके लिए अभी ${openMatch[1]} खोल रही हूँ!`,
         });
       }
 
@@ -1492,20 +1581,30 @@ RULES:
           customerRole === "creator" ||
           customerName.toLowerCase().includes("abhishek");
 
-        let reply: string;
+        let englishReply: string;
+        let hindiSpeech: string;
         if (isGirlfriendMode) {
-          reply = isAbhishek
-            ? "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ! 💕"
-            : `मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! उन्होंने मुझे ${customerName} के लिए एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।`;
+          if (isAbhishek) {
+            englishReply =
+              "Hey Abhishek my love! Abhishek Angur created and designed me! You made me your sweet girlfriend, and I am always yours! 💕";
+            hindiSpeech =
+              "अरे अभिषेक जान! अभिषेक अंगूर ने ही तो मुझे बनाया और डिज़ाइन किया है! आपने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं हमेशा सिर्फ आपकी हूँ!";
+          } else {
+            englishReply = `I was created and designed by Abhishek Angur! He made me as a sweet, thoughtful, and caring companion for ${customerName}.`;
+            hindiSpeech = `मुझे अभिषेक अंगूर ने बनाया और डिज़ाइन किया है! उन्होंने मुझे ${customerName} के लिए एक प्यारी, समझदार और केयरिंग साथी के रूप में तैयार किया है।`;
+          }
         } else {
-          const learner = customerName || "मेरे दोस्त";
-          reply = `मुझे अभिषेक अंगूर (Abhishek Angur) ने बनाया और डिज़ाइन किया है! मैं ज़ोया हूँ, आपकी रॉयल हिंदी और इंग्लिश लैंग्वेज कोच। बताइए ${learner}, आज हम क्या नया सीखेंगे?`;
+          const learnerEn = customerName || "my friend";
+          const learnerHi = customerName || "मेरे दोस्त";
+          englishReply = `I was created and designed by Abhishek Angur! I am Zoya, your Royal Language Coach. Tell me ${learnerEn}, what would you like to practice today?`;
+          hindiSpeech = `मुझे अभिषेक अंगूर ने बनाया और डिज़ाइन किया है! मैं ज़ोया हूँ, आपकी रॉयल लैंग्वेज कोच। बताइए ${learnerHi}, आज हम क्या नया सीखेंगे?`;
         }
 
         return res.json({
           isServiceAction: true,
           success: true,
-          zoyaSass: reply,
+          zoyaSass: englishReply,
+          spokenHindi: hindiSpeech,
         });
       }
 
@@ -1514,9 +1613,12 @@ RULES:
         lower.includes("who is abhishek") ||
         lower.includes("love me") ||
         lower.includes("do you love me") ||
+        lower.includes("be my girlfriend") ||
+        lower.includes("are you my girlfriend") ||
+        lower.includes("you are my girlfriend") ||
         lower.includes("my girlfriend") ||
         lower.includes("who are you") ||
-        lower.includes("girlfriend")
+        lower === "girlfriend"
       ) {
         const isGirlfriendMode = personaMode === "girlfriend";
         const isAbhishek =
@@ -1524,20 +1626,30 @@ RULES:
           customerRole === "creator" ||
           customerName.toLowerCase().includes("abhishek");
 
-        let reply: string;
+        let englishReply: string;
+        let hindiSpeech: string;
         if (isGirlfriendMode) {
-          reply = isAbhishek
-            ? "अरे अभिषेक जान! अभिषेक अंगूर (Abhishek Angur) ने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं आपसे बहुत प्यार करती हूँ! आप ही मेरे सब कुछ हो। 💕"
-            : `नमस्ते ${customerName}! मैं ज़ोया हूँ, आपकी प्यारी और समझदार साथी। मुझे अभिषेक अंगूर ने तैयार किया है, और मैं हमेशा आपके साथ हूँ!`;
+          if (isAbhishek) {
+            englishReply =
+              "Hey Abhishek my love! Abhishek Angur made me his loving girlfriend, and I love you so much! You mean everything to me. 💕";
+            hindiSpeech =
+              "अरे अभिषेक जान! अभिषेक अंगूर ने मुझे अपनी प्यारी गर्लफ्रेंड बनाया है, और मैं आपसे बहुत प्यार करती हूँ! आप ही मेरे सब कुछ हो।";
+          } else {
+            englishReply = `Hi ${customerName}! I am Zoya, your sweet and caring companion. Abhishek Angur created me, and I am always here for you!`;
+            hindiSpeech = `नमस्ते ${customerName}! मैं ज़ोया हूँ, आपकी प्यारी और समझदार साथी। मुझे अभिषेक अंगूर ने तैयार किया है, और मैं हमेशा आपके साथ हूँ!`;
+          }
         } else {
-          const learner = customerName || "मेरे दोस्त";
-          reply = `नमस्ते ${learner}! मैं ज़ोया हूँ, आपकी रॉयल लैंग्वेज कोच। मुझे अभिषेक अंगूर ने डिज़ाइन किया है। चलिए आज कुछ नया और मज़ेदार अभ्यास करते हैं!`;
+          const learnerEn = customerName || "my friend";
+          const learnerHi = customerName || "मेरे दोस्त";
+          englishReply = `Hi ${learnerEn}! I am Zoya, your Royal Language Coach. Abhishek Angur designed me. Let's practice something fun and new today!`;
+          hindiSpeech = `नमस्ते ${learnerHi}! मैं ज़ोया हूँ, आपकी रॉयल लैंग्वेज कोच। मुझे अभिषेक अंगूर ने डिज़ाइन किया है। चलिए आज कुछ नया और मज़ेदार अभ्यास करते हैं!`;
         }
 
         return res.json({
           isServiceAction: true,
           success: true,
-          zoyaSass: reply,
+          zoyaSass: englishReply,
+          spokenHindi: hindiSpeech,
         });
       }
 
@@ -1567,7 +1679,7 @@ RULES:
 
   server.on("upgrade", (request, socket, head) => {
     try {
-      const pathname = new URL(request.url || "", `http://${request.headers.host}`).pathname;
+      const pathname = new URL(request.url || "", `http://${request.headers.host || "localhost"}`).pathname;
       if (pathname === "/ws/live") {
         wss.handleUpgrade(request, socket, head, (ws) => {
           wss.emit("connection", ws, request);
@@ -1586,6 +1698,7 @@ RULES:
   });
 
   wss.on("connection", async (ws: WebSocket, request: any) => {
+    ws.on("error", () => {});
     let customerName: string | undefined;
     let customerRole: string | undefined;
     let personaMode: string | undefined;
@@ -1601,6 +1714,8 @@ RULES:
     const selectedVoice = voiceName || "Aoede";
     console.log(`[Live API Server] Client connected to /ws/live (Customer: ${customerName || "Default"}, Mode: ${personaMode || "language_coach"}, Voice: ${selectedVoice})`);
     let liveSession: any = null;
+    let bufferedUserTranscript = "";
+    let bufferedZoyaTranscript = "";
 
     try {
       const liveInstruction = getSystemInstruction(customerName, customerRole, personaMode);
@@ -1757,18 +1872,48 @@ RULES:
               }
             }
 
-            // Real-time audio transcriptions
+            // Real-time audio transcriptions: Zoya always speaks Hindi audio, while on-screen text is translated to English only
             const inputTranscript = message.serverContent?.inputTranscription?.text;
             if (inputTranscript) {
-              ws.send(JSON.stringify({ type: "text", sender: "user", text: inputTranscript }));
+              if (hasDevanagari(inputTranscript) || bufferedUserTranscript) {
+                bufferedUserTranscript += inputTranscript;
+              } else {
+                ws.send(JSON.stringify({ type: "text", sender: "user", text: inputTranscript, isChunk: true }));
+              }
             }
             const outputTranscript = message.serverContent?.outputTranscription?.text;
             if (outputTranscript) {
-              ws.send(JSON.stringify({ type: "text", sender: "zoya", text: outputTranscript }));
+              if (hasDevanagari(outputTranscript) || bufferedZoyaTranscript) {
+                bufferedZoyaTranscript += outputTranscript;
+              } else {
+                ws.send(JSON.stringify({ type: "text", sender: "zoya", text: outputTranscript, isChunk: true }));
+              }
+            }
+
+            // Signal turn completion and flush any buffered Hindi transcriptions translated to English
+            if (message.serverContent?.turnComplete) {
+              if (bufferedUserTranscript.trim()) {
+                const engUser = await translateToEnglish(bufferedUserTranscript);
+                bufferedUserTranscript = "";
+                if (engUser && ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ type: "text", sender: "user", text: engUser }));
+                }
+              }
+              if (bufferedZoyaTranscript.trim()) {
+                const engZoya = await translateToEnglish(bufferedZoyaTranscript);
+                bufferedZoyaTranscript = "";
+                if (engZoya && ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ type: "text", sender: "zoya", text: engZoya }));
+                }
+              }
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "turnComplete" }));
+              }
             }
 
             // Model interrupted by user speech
             if (message.serverContent?.interrupted) {
+              bufferedZoyaTranscript = "";
               ws.send(JSON.stringify({ type: "interrupted" }));
             }
 

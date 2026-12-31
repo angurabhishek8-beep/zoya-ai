@@ -28,61 +28,70 @@ interface ActionMatrixControlProps {
   onToggleAutoWordSync: () => void;
   detectedWord: string | null;
   ruleExplanation?: string;
-  onPlayDemoLine?: (line: string, action: BodyAction, expression: FacialExpression) => void;
+  onPlayDemoLine?: (line: string, action: BodyAction, expression: FacialExpression, spokenLine?: string) => void;
 }
 
-const DEMO_LINES: { label: string; line: string; action: BodyAction; expression: FacialExpression }[] = [
+const DEMO_LINES: { label: string; line: string; spokenHindi: string; action: BodyAction; expression: FacialExpression }[] = [
   {
-    label: "💃 Nakhra",
-    line: "Excuse me? Itna attitude aur nakhra sambhal paoge? Sassy Zoya is here!",
+    label: "Sassy Attitude",
+    line: "Excuse me? Can you really handle this much confidence and charm?",
+    spokenHindi: "एक्सक्यूज़ मी? क्या आप इतना कॉन्फिडेंस और अंदाज़ संभाल पाएंगे?",
     action: "hand_on_hip",
     expression: "sassy_smirk",
   },
   {
-    label: "🤦‍♀️ Daya Gadbad",
-    line: "Arey Daya! Kuch toh bohot badi gadbad hai! Dimaag ka dahi ho gaya!",
+    label: "Dramatic Surprise",
+    line: "Wait a second! Something really unexpected just happened!",
+    spokenHindi: "अरे रुको! कुछ तो बहुत बड़ी गड़बड़ हो गई है!",
     action: "facepalm",
     expression: "shocked_drama",
   },
   {
-    label: "🙏 Namaste",
-    line: "Namaste Abhishek! Aapka swagat hai Zoya ke digital matrix me.",
+    label: "Warm Greeting",
+    line: "Hello and welcome! It is wonderful to see you inside Zoya.",
+    spokenHindi: "नमस्ते! ज़ोया की दुनिया में आपका बहुत-बहुत स्वागत है।",
     action: "namaste",
     expression: "warm_smile",
   },
   {
-    label: "🤷‍♀️ Mujhe Kya Pata",
-    line: "Mujhe kya pata? Jo man kare karo, meri sunta kaun hai yahan!",
+    label: "Playful Shrug",
+    line: "How would I know? Do whatever you like, nobody ever listens to me anyway!",
+    spokenHindi: "मुझे क्या पता? जो मन करे करो, मेरी सुनता ही कौन है यहाँ!",
     action: "dramatic_shrug",
     expression: "eye_roll",
   },
   {
-    label: "🤔 Thinking",
-    line: "Ek second ruko, dimaag ki batti jal rahi hai, let me think deeply.",
+    label: "Deep Thinking",
+    line: "Give me a moment, let me think through that carefully.",
+    spokenHindi: "एक सेकंड रुकिए, ज़रा गहराई से सोचने दीजिए!",
     action: "thinking_chin",
     expression: "thinking",
   },
   {
-    label: "☝️ Sun Lo",
-    line: "Sun lo dhyan se! Ek hi baar rule bataungi, baar baar nahi!",
+    label: "Listen Closely",
+    line: "Listen carefully! I am only going to explain this rule once.",
+    spokenHindi: "ध्यान से सुन लीजिए! मैं यह नियम सिर्फ़ एक ही बार बताऊँगी।",
     action: "pointing",
     expression: "sassy_smirk",
   },
   {
-    label: "😂 Haha Laugh",
-    line: "Hahaha! Bas karo yaar, itna funny joke maroge toh system overheat ho jayega!",
+    label: "Big Laugh",
+    line: "Haha, stop it! If you tell another joke that funny, my circuits will overheat!",
+    spokenHindi: "हाहाहा! बस कीजिए यार, इतना मज़ेदार चुटकुला सुनाओगे तो मेरा सिस्टम ओवरहीट हो जाएगा!",
     action: "laughing",
     expression: "laughing",
   },
   {
-    label: "🙅‍♀️ Deadpan",
-    line: "Totally boring and unimpressed. Sarcasm level: one hundred percent.",
+    label: "Deadpan",
+    line: "Totally unimpressed. Sarcasm level: one hundred percent.",
+    spokenHindi: "बिल्कुल मज़ा नहीं आया। सरकैज़्म लेवल सौ प्रतिशत है।",
     action: "crossed_arms",
     expression: "deadpan",
   },
   {
-    label: "🙌 Celebration",
-    line: "Wah kamaal kar diya! Shabaash superstar, celebration time!",
+    label: "Celebration",
+    line: "Amazing job! Well done, superstar — it is celebration time!",
+    spokenHindi: "वाह कमाल कर दिया! शाबाश सुपरस्टार, अब तो जश्न का वक़्त है!",
     action: "celebration",
     expression: "warm_smile",
   },
@@ -235,7 +244,7 @@ export default function ActionMatrixControl({
                       <div className="text-xs font-medium text-white truncate mt-1">
                         {act.label}
                       </div>
-                      <div className="text-[10px] text-white/50 truncate">{act.hindiLabel}</div>
+                      <div className="text-[10px] text-white/50 truncate">{act.description}</div>
                     </button>
                   );
                 })}
@@ -276,7 +285,7 @@ export default function ActionMatrixControl({
             {activeTab === "demos" && (
               <div className="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1 scrollbar-thin">
                 <p className="text-xs text-white/60">
-                  Click any talking scenario to hear Zoya speak iconic Hinglish lines and trigger the matching body gesture and expression simultaneously:
+                  Click any talking scenario to hear Zoya speak in Hindi and trigger the matching body gesture and expression simultaneously:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {DEMO_LINES.map((demo, idx) => (
@@ -284,7 +293,7 @@ export default function ActionMatrixControl({
                       key={idx}
                       type="button"
                       onClick={() =>
-                        onPlayDemoLine && onPlayDemoLine(demo.line, demo.action, demo.expression)
+                        onPlayDemoLine && onPlayDemoLine(demo.line, demo.action, demo.expression, demo.spokenHindi)
                       }
                       className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/5 hover:border-cyan-500/30 text-left transition-all cursor-pointer group flex flex-col justify-between"
                     >

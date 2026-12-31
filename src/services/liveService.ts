@@ -15,13 +15,50 @@ export class LiveSessionManager {
   private activeSourceCount: number = 0;
   private isPlaying: boolean = false;
   private isStopping: boolean = false;
+  private playbackGeneration: number = 0;
   public isMuted: boolean = false;
   public voicePitch: number = 1.0;
 
   public onStateChange: (state: "idle" | "listening" | "processing" | "speaking") => void = () => {};
-  public onMessage: (sender: "user" | "zoya", text: string) => void = () => {};
+  public onMessage: (sender: "user" | "zoya", text: string, meta?: { isChunk?: boolean; turnComplete?: boolean }) => void = () => {};
   public onCommand: (url: string) => void = () => {};
+  public onError: (error: string) => void = () => {};
   public onClose: () => void = () => {};
+
+  private createAudioContext(preferredRate: number): AudioContext {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) {
+      throw new Error("Web Audio API is not supported in this browser.");
+    }
+    try {
+      return new AudioContextClass({ sampleRate: preferredRate });
+    } catch {
+      return new AudioContextClass();
+    }
+  }
+
+  private downsampleTo16k(input: Float32Array, sourceRate: number): Float32Array {
+    const targetRate = 16000;
+    if (sourceRate === targetRate || sourceRate <= 0) return input;
+    const ratio = sourceRate / targetRate;
+    const newLength = Math.max(1, Math.round(input.length / ratio));
+    const result = new Float32Array(newLength);
+    let offsetResult = 0;
+    let offsetBuffer = 0;
+    while (offsetResult < result.length) {
+      const nextOffsetBuffer = Math.min(input.length, Math.round((offsetResult + 1) * ratio));
+      let accum = 0;
+      let count = 0;
+      for (let i = offsetBuffer; i < nextOffsetBuffer; i++) {
+        accum += input[i];
+        count++;
+      }
+      result[offsetResult] = count > 0 ? accum / count : 0;
+      offsetResult++;
+      offsetBuffer = nextOffsetBuffer;
+    }
+    return result;
+  }
 
   async start(
     customerName?: string,
@@ -33,13 +70,21 @@ export class LiveSessionManager {
       this.isStopping = false;
       this.onStateChange("processing");
 
-      // Initialize Audio Contexts for Recording & Playback
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      this.audioContext = new AudioContextClass({ sampleRate: 16000 });
-      this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
+      // Initialize Audio Contexts for Recording & Playback (with Safari/iOS fallback & resume)
+      this.audioContext = this.createAudioContext(16000);
+      this.playbackContext = this.createAudioContext(24000);
+      if (this.audioContext.state === "suspended") {
+        await this.audioContext.resume().catch(() => {});
+      }
+      if (this.playbackContext.state === "suspended") {
+        await this.playbackContext.resume().catch(() => {});
+      }
       this.nextPlayTime = this.playbackContext.currentTime;
 
       // Request User Microphone
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Microphone access is not supported in this browser or context.");
+      }
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
@@ -81,7 +126,9 @@ export class LiveSessionManager {
             this.stopPlayback();
             this.onStateChange("listening");
           } else if (msg.type === "text" && msg.text) {
-            this.onMessage(msg.sender || "zoya", msg.text);
+            this.onMessage(msg.sender || "zoya", msg.text, { isChunk: Boolean(msg.isChunk) });
+          } else if (msg.type === "turnComplete") {
+            this.onMessage("zoya", "", { turnComplete: true });
           } else if (msg.type === "command" && msg.url) {
             this.onCommand(msg.url);
           } else if (msg.type === "closed") {
@@ -89,6 +136,9 @@ export class LiveSessionManager {
             this.stop();
           } else if (msg.type === "error") {
             console.warn("[Live Client] Server Live API Notice:", msg.error);
+            if (msg.error) {
+              this.onError(String(msg.error));
+            }
           }
         } catch (e) {
           console.warn("[Live Client] Error parsing server message:", e);
@@ -105,13 +155,14 @@ export class LiveSessionManager {
         this.stop();
       };
 
-      // Process and stream audio to server
+      // Process and stream audio to server (downsampled to 16kHz PCM16 if needed)
       this.processor.onaudioprocess = (e) => {
-        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-        const inputData = e.inputBuffer.getChannelData(0);
+        if (this.isStopping || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+        const rawInput = e.inputBuffer.getChannelData(0);
+        const inputData = this.downsampleTo16k(rawInput, this.audioContext?.sampleRate || 16000);
         const pcm16 = new Int16Array(inputData.length);
         for (let i = 0; i < inputData.length; i++) {
-          let s = Math.max(-1, Math.min(1, inputData[i]));
+          const s = Math.max(-1, Math.min(1, inputData[i]));
           pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
         }
 
@@ -239,12 +290,14 @@ export class LiveSessionManager {
         this.nextPlayTime = currentTime;
       }
 
+      const chunkGen = this.playbackGeneration;
       source.start(this.nextPlayTime);
       this.nextPlayTime += audioBuffer.duration / pitch;
       this.activeSourceCount += 1;
       this.isPlaying = true;
 
       source.onended = () => {
+        if (chunkGen !== this.playbackGeneration) return;
         this.activeSourceCount = Math.max(0, this.activeSourceCount - 1);
         if (this.activeSourceCount === 0 && !this.isStopping) {
           this.isPlaying = false;
@@ -259,6 +312,7 @@ export class LiveSessionManager {
   }
 
   private stopPlayback(recreate: boolean = true) {
+    this.playbackGeneration += 1;
     if (this.playbackContext) {
       const ctxToClose = this.playbackContext;
       this.playbackContext = null;
@@ -268,10 +322,11 @@ export class LiveSessionManager {
       ctxToClose.close().catch(() => {});
     }
     if (recreate && !this.isStopping) {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioContextClass) {
-        this.playbackContext = new AudioContextClass({ sampleRate: 24000 });
+      try {
+        this.playbackContext = this.createAudioContext(24000);
         this.nextPlayTime = this.playbackContext.currentTime;
+      } catch {
+        this.playbackContext = null;
       }
     }
   }

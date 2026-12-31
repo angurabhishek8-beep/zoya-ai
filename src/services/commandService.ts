@@ -21,6 +21,7 @@ export interface ServiceExecutionResult {
   success?: boolean;
   isConfigured?: boolean;
   zoyaSass?: string;
+  spokenHindi?: string;
   fallbackUrl?: string;
   error?: string;
   requireAadhaarVerification?: boolean;

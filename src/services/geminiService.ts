@@ -17,7 +17,7 @@ export async function getZoyaResponse(
   customerName?: string,
   customerRole?: string,
   personaMode?: "girlfriend" | "language_coach"
-): Promise<{ text: string; searchQueries?: string[] }> {
+): Promise<{ text: string; spokenText?: string; searchQueries?: string[] }> {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -43,13 +43,15 @@ export async function getZoyaResponse(
 
     const data = await response.json();
     return {
-      text: data.text || "Kuch toh gadbad hai, daya! Try again.",
+      text: data.text || "Something went wrong. Please try again.",
+      spokenText: data.spokenText,
       searchQueries: data.searchQueries,
     };
   } catch (error) {
     console.warn("Zoya response error:", error);
     return {
-      text: "Arey yaar, server responds with error. Dimaag mat kha please, try again in a bit!",
+      text: "The server encountered an error. Please try again in a moment.",
+      spokenText: "माफ़ कीजिए, सर्वर में थोड़ी दिक्कत आ गई है। कृपया थोड़ी देर में फिर प्रयास करें।",
     };
   }
 }
@@ -132,7 +134,7 @@ export async function streamZoyaResponse(
       }
     }
 
-    return accumulatedText || "Kuch toh gadbad hai, daya!";
+    return accumulatedText || "Something went wrong. Please try again.";
   } catch (err) {
     console.warn("Streaming notice:", err);
     const fallback = await getZoyaResponse(
@@ -150,12 +152,19 @@ export async function streamZoyaResponse(
   }
 }
 
-// 3. Server-side TTS Audio Generation via /api/tts
+// 3. Server-side TTS Audio Generation via /api/tts (with automatic 429 quota cooldown)
+let ttsCooldownUntil = 0;
+
 export async function getZoyaAudio(
   text: string,
   voiceName: string = "Aoede",
   personaMode?: "girlfriend" | "language_coach"
 ): Promise<string | null> {
+  if (!text || !text.trim()) return null;
+  if (Date.now() < ttsCooldownUntil) {
+    return null;
+  }
+
   try {
     const res = await fetch("/api/tts", {
       method: "POST",
@@ -165,9 +174,16 @@ export async function getZoyaAudio(
       body: JSON.stringify({ text, voiceName, personaMode }),
     });
 
+    if (res.status === 429) {
+      // Back off backend TTS for 60 seconds after quota limit so voice stays instant via local hi-IN fallback
+      ttsCooldownUntil = Date.now() + 60_000;
+      console.warn("Backend TTS quota reached; using browser Hindi voice fallback temporarily.");
+      return null;
+    }
+
     if (res.ok) {
       const data = await res.json();
-      if (data.audio) {
+      if (data?.audio) {
         return data.audio;
       }
     }

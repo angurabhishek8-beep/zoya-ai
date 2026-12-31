@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { User as UserIcon, Mic, MicOff, Loader2, Volume2, VolumeX, Keyboard, Send, Trash2, Sparkles, LayoutGrid, SlidersHorizontal, Terminal, X, Eye, EyeOff, Heart, Crown, Gem, Zap, Lock, ShieldCheck, LogIn, Phone, Clock } from "lucide-react";
+import { User as UserIcon, Mic, MicOff, Loader2, Volume2, VolumeX, Keyboard, Send, Trash2, Sparkles, LayoutGrid, SlidersHorizontal, Terminal, X, Eye, EyeOff, Heart, Crown, Gem, Zap, Lock, ShieldCheck, LogIn, Phone, Clock, Gamepad2 } from "lucide-react";
 import { getZoyaResponse, getZoyaAudio, resetZoyaSession } from "./services/geminiService";
 import { processCommand, executeServerCommand } from "./services/commandService";
 import { LiveSessionManager } from "./services/liveService";
@@ -12,6 +12,7 @@ import OtherOptionsModal from "./components/OtherOptionsModal";
 import InstallAppModal from "./components/InstallAppModal";
 import CustomerAuthModal from "./components/CustomerAuthModal";
 import SkillsHubModal from "./components/SkillsHubModal";
+import LearningGamesModal from "./components/LearningGamesModal";
 import AadhaarVerificationModal from "./components/AadhaarVerificationModal";
 import PWAInstallButton from "./components/PWAInstallButton";
 import OfflineIndicator from "./components/OfflineIndicator";
@@ -100,7 +101,7 @@ export default function App() {
 
   useEffect(() => {
     messagesRef.current = messages;
-    safeSetStorage("zoya_chat_history", JSON.stringify(messages));
+    safeSetStorage("zoya_chat_history", JSON.stringify(messages.slice(-60)));
   }, [messages]);
 
   const lastZoyaMessage = messages
@@ -162,6 +163,7 @@ export default function App() {
   const [currentCustomer, setCurrentCustomer] = useState<CustomerProfile | null>(null);
   const [showCustomerAuthModal, setShowCustomerAuthModal] = useState(false);
   const [showSkillsModal, setShowSkillsModal] = useState(false);
+  const [showLearningGamesModal, setShowLearningGamesModal] = useState(false);
   const [activeSkillsCount, setActiveSkillsCount] = useState<number>(() =>
     getStoredSkills().filter((s) => s.installed && s.isActive).length
   );
@@ -188,7 +190,7 @@ export default function App() {
 
   // Guest 15-minute trial countdown tick
   useEffect(() => {
-    if (!isGuest || (currentCustomer && !currentCustomer.isGuest)) return;
+    if (!isGuest || isTrialExpired || (currentCustomer && !currentCustomer.isGuest)) return;
 
     const checkTimer = () => {
       const startStr = safeGetStorage("zoya_guest_trial_start");
@@ -200,11 +202,14 @@ export default function App() {
       if (remaining <= 0) {
         setIsTrialExpired(true);
         safeSetStorage("zoya_guest_trial_expired", "true");
+        clearPendingLiveRestart();
 
-        // Stop live audio if active
+        // Stop live audio cleanly if active
         if (liveSessionRef.current) {
-          liveSessionRef.current.stop();
+          const activeSession = liveSessionRef.current;
           liveSessionRef.current = null;
+          activeSession.onClose = () => {};
+          activeSession.stop();
           setIsSessionActive(false);
           setAppState("idle");
         }
@@ -217,7 +222,7 @@ export default function App() {
     checkTimer();
     const interval = setInterval(checkTimer, 1000);
     return () => clearInterval(interval);
-  }, [isGuest, currentCustomer]);
+  }, [isGuest, isTrialExpired, currentCustomer]);
 
   useEffect(() => {
     let active = true;
@@ -319,20 +324,94 @@ export default function App() {
     session.voicePitch = pitch;
     liveSessionRef.current = session;
 
+    let activeUserTurnId: string | null = null;
+    let activeUserTurnText = "";
+    let activeZoyaTurnId: string | null = null;
+    let activeZoyaTurnText = "";
+
+    const flushTurnInquiry = () => {
+      if (customer?.id && activeZoyaTurnText.trim()) {
+        const queryText =
+          activeUserTurnText.trim() ||
+          messagesRef.current.filter((m) => m.sender === "user").pop()?.text ||
+          "Voice assistance inquiry";
+        saveCustomerInquiry(customer.id, {
+          customerName: customer.name,
+          query: queryText,
+          response: activeZoyaTurnText.trim(),
+        }).catch(() => {});
+      }
+      activeUserTurnId = null;
+      activeUserTurnText = "";
+      activeZoyaTurnId = null;
+      activeZoyaTurnText = "";
+    };
+
     session.onStateChange = (state) => {
       setAppState(state);
     };
 
-    session.onMessage = (sender, text) => {
-      setMessages((prev) => [...prev, { id: Date.now().toString() + "-" + sender, sender, text }]);
+    session.onMessage = (sender, text, meta) => {
+      if (meta?.turnComplete) {
+        flushTurnInquiry();
+        return;
+      }
+      if (!text) return;
+
+      if (meta?.isChunk) {
+        if (sender === "user") {
+          activeUserTurnText += text;
+          if (!activeUserTurnId) {
+            const newId = `${Date.now()}-user-live`;
+            activeUserTurnId = newId;
+            setMessages((prev) => [...prev, { id: newId, sender: "user", text }]);
+          } else {
+            const targetId = activeUserTurnId;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === targetId ? { ...m, text: m.text + text } : m))
+            );
+          }
+        } else {
+          activeZoyaTurnText += text;
+          if (!activeZoyaTurnId) {
+            const newId = `${Date.now()}-zoya-live`;
+            activeZoyaTurnId = newId;
+            setMessages((prev) => [...prev, { id: newId, sender: "zoya", text }]);
+          } else {
+            const targetId = activeZoyaTurnId;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === targetId ? { ...m, text: m.text + text } : m))
+            );
+          }
+        }
+        return;
+      }
+
+      setMessages((prev) => [...prev, { id: `${Date.now()}-${sender}`, sender, text }]);
       if (sender === "zoya" && customer?.id) {
-        const lastUserMsg = messagesRef.current.filter((m) => m.sender === "user").pop()?.text || "Voice assistance inquiry";
+        const lastUserMsg =
+          activeUserTurnText.trim() ||
+          messagesRef.current.filter((m) => m.sender === "user").pop()?.text ||
+          "Voice assistance inquiry";
         saveCustomerInquiry(customer.id, {
           customerName: customer.name,
           query: lastUserMsg,
           response: text,
         }).catch(() => {});
       }
+    };
+
+    session.onError = (errorMsg) => {
+      console.warn("[Live Session Error]", errorMsg);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-live-err`,
+          sender: "zoya",
+          text: "Sorry, there was a brief issue with the live voice connection. You can type a message or try the microphone again.",
+        },
+      ]);
+      setAppState("idle");
     };
 
     session.onCommand = (url) => {
@@ -342,6 +421,7 @@ export default function App() {
     };
 
     session.onClose = () => {
+      flushTurnInquiry();
       if (liveSessionRef.current === session) {
         liveSessionRef.current = null;
         setIsSessionActive(false);
@@ -409,15 +489,11 @@ export default function App() {
       setGirlfriendMode(true);
       safeSetStorage("zoya_girlfriend_mode", "true");
 
-      const notification = "गर्लफ्रेंड मोड एक्टिव हो गया! अरे जान, मैं हमेशा तुम्हारे साथ हूँ। 💕";
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now().toString() + "-mode",
-          sender: "zoya",
-          text: notification,
-        },
-      ]);
+      const notification = "Girlfriend Mode is now active! Hey love, I'm always here for you. 💕";
+      handleFeedZoyaMessage(
+        notification,
+        "गर्लफ्रेंड मोड एक्टिव हो गया! अरे जान, मैं हमेशा तुम्हारे साथ हूँ।"
+      );
 
       if (isSessionActive && (liveSessionRef.current || liveRestartTimeoutRef.current)) {
         restartLiveSession("girlfriend", voiceName);
@@ -427,15 +503,11 @@ export default function App() {
       setGirlfriendMode(false);
       safeSetStorage("zoya_girlfriend_mode", "false");
 
-      const notification = "लैंग्वेज कोचिंग मोड सक्रिय है! चलिए हिंदी में बातचीत और अभ्यास शुरू करते हैं।";
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now().toString() + "-mode",
-          sender: "zoya",
-          text: notification,
-        },
-      ]);
+      const notification = "Language Coaching Mode is active! Let's practice together.";
+      handleFeedZoyaMessage(
+        notification,
+        "लैंग्वेज कोचिंग मोड सक्रिय है! चलिए हिंदी में बातचीत और अभ्यास शुरू करते हैं।"
+      );
 
       if (isSessionActive && (liveSessionRef.current || liveRestartTimeoutRef.current)) {
         restartLiveSession("language_coach", voiceName);
@@ -485,17 +557,9 @@ export default function App() {
     setGirlfriendMode(true);
     safeSetStorage("zoya_girlfriend_mode", "true");
 
-    const welcomeMsg = `Age 18+ verified successfully with Aadhaar (${data.maskedAadhaar})! Girlfriend Mode is now unlocked. Hey Jaan, I'm all yours! 💕`;
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString() + "-verified",
-        sender: "zoya",
-        text: welcomeMsg,
-      },
-    ]);
-
-    handleFeedZoyaMessage(welcomeMsg);
+    const welcomeMsg = `Age 18+ verified successfully with Aadhaar (${data.maskedAadhaar})! Girlfriend Mode is now unlocked. Hey love, I'm all yours! 💕`;
+    const welcomeHindi = `आधार वेरिफ़िकेशन पूरा हो गया है और गर्लफ्रेंड मोड अब अनलॉक है! अरे जान, अब मैं सिर्फ तुम्हारी हूँ!`;
+    handleFeedZoyaMessage(welcomeMsg, welcomeHindi);
 
     if (isSessionActive && (liveSessionRef.current || liveRestartTimeoutRef.current)) {
       restartLiveSession("girlfriend", voiceName);
@@ -527,6 +591,7 @@ export default function App() {
         !showPermissionModal &&
         !showCustomerAuthModal &&
         !showSkillsModal &&
+        !showLearningGamesModal &&
         !showAadhaarModal &&
         !showTextInput
       ) {
@@ -541,6 +606,7 @@ export default function App() {
     showPermissionModal,
     showCustomerAuthModal,
     showSkillsModal,
+    showLearningGamesModal,
     showAadhaarModal,
     showTextInput,
   ]);
@@ -584,12 +650,10 @@ export default function App() {
 
     if (isTrialExpired) {
       setShowCustomerAuthModal(true);
-      const expiredNotice = "Your 15-minute guest trial has ended! Please log in with your phone number to continue enjoying Zoya.";
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString() + "-expired", sender: "zoya", text: expiredNotice },
-      ]);
-      handleFeedZoyaMessage(expiredNotice);
+      handleFeedZoyaMessage(
+        "Your 15-minute guest trial has ended! Please log in with your phone number to continue enjoying Zoya.",
+        "आपका 15 मिनट का गेस्ट ट्रायल समाप्त हो गया है! कृपया आगे जारी रखने के लिए अपना फ़ोन नंबर लॉग इन करें।"
+      );
       return;
     }
 
@@ -622,6 +686,9 @@ export default function App() {
         responseText =
           serviceResult.zoyaSass ||
           "Girlfriend Mode is protected by Age 18+ Verification. Please verify your Aadhaar card to unlock! Opening verification portal now.";
+        const spokenText =
+          serviceResult.spokenHindi ||
+          "गर्लफ्रेंड मोड अनलॉक करने के लिए आधार कार्ड से उम्र वेरिफ़ाई करना ज़रूरी है। कृपया वेरिफ़िकेशन पूरा करें।";
         setMessages((prev) => [
           ...prev,
           { id: Date.now().toString() + "-z", sender: "zoya", text: responseText },
@@ -629,11 +696,11 @@ export default function App() {
 
         if (!isMuted) {
           setAppState("speaking");
-          const audioBase64 = await getZoyaAudio(responseText, voiceName, "language_coach");
+          const audioBase64 = await getZoyaAudio(spokenText, voiceName, "language_coach");
           if (audioBase64) {
             await playPCM(audioBase64, pitch);
           } else {
-            await speakFallback(responseText, pitch);
+            await speakFallback(spokenText, pitch);
           }
         }
         return;
@@ -641,15 +708,16 @@ export default function App() {
 
       if (serviceResult.isServiceAction) {
         responseText = serviceResult.zoyaSass || serviceResult.error || "Action executed!";
+        const spokenText = serviceResult.spokenHindi || responseText;
         setMessages((prev) => [...prev, { id: Date.now().toString() + "-z", sender: "zoya", text: responseText }]);
 
         if (!isMuted) {
           setAppState("speaking");
-          const audioBase64 = await getZoyaAudio(responseText, voiceName, personaMode);
+          const audioBase64 = await getZoyaAudio(spokenText, voiceName, personaMode);
           if (audioBase64) {
             await playPCM(audioBase64, pitch);
           } else {
-            await speakFallback(responseText, pitch);
+            await speakFallback(spokenText, pitch);
           }
         }
 
@@ -671,6 +739,7 @@ export default function App() {
           personaMode
         );
         responseText = response.text;
+        const spokenText = response.spokenText || response.text;
         setMessages((prev) => [...prev, { id: Date.now().toString() + "-z", sender: "zoya", text: responseText }]);
 
         // If customer is logged in, record assistance inquiry to Firestore
@@ -684,11 +753,11 @@ export default function App() {
 
         if (!isMuted) {
           setAppState("speaking");
-          const audioBase64 = await getZoyaAudio(responseText, voiceName, personaMode);
+          const audioBase64 = await getZoyaAudio(spokenText, voiceName, personaMode);
           if (audioBase64) {
             await playPCM(audioBase64, pitch);
           } else {
-            await speakFallback(responseText, pitch);
+            await speakFallback(spokenText, pitch);
           }
         }
       }
@@ -703,18 +772,19 @@ export default function App() {
     }
   }, [isMuted, isSessionActive, pitch, voiceName, currentCustomer, girlfriendMode, isAadhaarVerified, isTrialExpired]);
 
-  // Method passed down to Creator tabs to let Zoya react vocally to image/video completions
-  const handleFeedZoyaMessage = async (customMessage: string) => {
-    setMessages((prev) => [...prev, { id: Date.now().toString() + "-z", sender: "zoya", text: customMessage }]);
+  // Display English text in chat/subtitles while always speaking Hindi aloud
+  const handleFeedZoyaMessage = async (displayMessage: string, spokenMessage?: string) => {
+    setMessages((prev) => [...prev, { id: Date.now().toString() + "-z", sender: "zoya", text: displayMessage }]);
     try {
       if (!isMuted) {
         setAppState("speaking");
         const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
-        const audioBase64 = await getZoyaAudio(customMessage, voiceName, personaMode);
+        const speechText = spokenMessage || displayMessage;
+        const audioBase64 = await getZoyaAudio(speechText, voiceName, personaMode);
         if (audioBase64) {
           await playPCM(audioBase64, pitch);
         } else {
-          await speakFallback(customMessage, pitch);
+          await speakFallback(speechText, pitch);
         }
       }
     } catch (err) {
@@ -736,12 +806,10 @@ export default function App() {
   const toggleListening = async () => {
     if (isTrialExpired) {
       setShowCustomerAuthModal(true);
-      const expiredNotice = "Your 15-minute guest trial has ended! Please log in with your phone number to continue talking with Zoya.";
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString() + "-expired", sender: "zoya", text: expiredNotice },
-      ]);
-      handleFeedZoyaMessage(expiredNotice);
+      handleFeedZoyaMessage(
+        "Your 15-minute guest trial has ended! Please log in with your phone number to continue talking with Zoya.",
+        "आपका 15 मिनट का गेस्ट ट्रायल समाप्त हो गया है! कृपया बात जारी रखने के लिए अपना फ़ोन नंबर लॉग इन करें।"
+      );
       return;
     }
 
@@ -784,34 +852,30 @@ export default function App() {
   };
 
   const handleStartGuestTrial = async (guestName: string) => {
-    try {
-      const cred = await signInAnonymously(auth);
-      await updateProfile(cred.user, { displayName: guestName });
-      const now = Date.now();
-      safeSetStorage("zoya_is_guest", "true");
-      safeSetStorage("zoya_guest_trial_start", String(now));
-      safeSetStorage("zoya_guest_trial_expired", "false");
+    const cred = await signInAnonymously(auth);
+    await updateProfile(cred.user, { displayName: guestName });
+    const now = Date.now();
+    const guestTrialExpiresAt = new Date(now + GUEST_TRIAL_DURATION_SEC * 1000).toISOString();
+    safeSetStorage("zoya_is_guest", "true");
+    safeSetStorage("zoya_guest_trial_start", String(now));
+    safeSetStorage("zoya_guest_trial_expired", "false");
 
-      const profile = await createOrUpdateCustomerProfile(cred.user.uid, {
-        name: guestName,
-        isGuest: true,
-        role: "customer",
-      });
+    const profile = await createOrUpdateCustomerProfile(cred.user.uid, {
+      name: guestName,
+      isGuest: true,
+      role: "customer",
+      guestTrialExpiresAt,
+    });
 
-      setIsGuest(true);
-      setIsTrialExpired(false);
-      setGuestSecondsLeft(GUEST_TRIAL_DURATION_SEC);
-      setCurrentCustomer(profile);
+    setIsGuest(true);
+    setIsTrialExpired(false);
+    setGuestSecondsLeft(GUEST_TRIAL_DURATION_SEC);
+    setCurrentCustomer(profile);
 
-      const welcome = `नमस्ते ${guestName}! आपका 15 मिनट का ट्रायल शुरू हो गया है। चलिए हिंदी में बात करते हैं!`;
-      setMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString() + "-guest", sender: "zoya", text: welcome },
-      ]);
-      handleFeedZoyaMessage(welcome);
-    } catch (err) {
-      console.error("Failed to start guest trial:", err);
-    }
+    handleFeedZoyaMessage(
+      `Welcome ${guestName}! Your 15-minute guest trial has started. Let's talk!`,
+      `नमस्ते ${guestName}! आपका 15 मिनट का ट्रायल शुरू हो गया है। चलिए हिंदी में बात करते हैं!`
+    );
   };
 
   const handleCustomerLogin = (profile: CustomerProfile) => {
@@ -836,19 +900,39 @@ export default function App() {
       if (profile.dob) safeSetStorage("zoya_verified_dob", profile.dob);
     }
     handleFeedZoyaMessage(
+      `Welcome to Zoya, ${profile.name}! How can I help you today?`,
       `नमस्ते ${profile.name}! ज़ोया में आपका स्वागत है। बताइए, आज मैं आपकी क्या मदद करूँ?`
     );
   };
 
   const handleCustomerLogout = () => {
+    clearPendingLiveRestart();
+    if (liveSessionRef.current) {
+      const activeSession = liveSessionRef.current;
+      liveSessionRef.current = null;
+      activeSession.onClose = () => {};
+      activeSession.stop();
+    }
+    setIsSessionActive(false);
+    setAppState("idle");
     setCurrentCustomer(null);
     setIsGuest(false);
     setIsTrialExpired(false);
+    setIsAadhaarVerified(false);
+    setVerifiedAadhaarData(null);
+    setGirlfriendMode(false);
     safeSetStorage("zoya_is_guest", "false");
     safeSetStorage("zoya_guest_trial_expired", "false");
     safeSetStorage("zoya_guest_trial_start", "");
+    safeSetStorage("zoya_aadhaar_verified", "false");
+    safeSetStorage("zoya_verified_masked_aadhaar", "");
+    safeSetStorage("zoya_verified_age", "");
+    safeSetStorage("zoya_verified_name", "");
+    safeSetStorage("zoya_verified_dob", "");
+    safeSetStorage("zoya_girlfriend_mode", "false");
     handleFeedZoyaMessage(
-      "You have been signed out. Thank you for visiting, have a wonderful day!"
+      "You have been signed out. Thank you for talking with Zoya, have a wonderful day!",
+      "आप लॉग आउट हो गए हैं। ज़ोया से बात करने के लिए धन्यवाद, आपका दिन शुभ हो!"
     );
   };
 
@@ -901,6 +985,7 @@ export default function App() {
           customerName={currentCustomer?.name}
           customerRole={currentCustomer?.role}
           girlfriendMode={girlfriendMode}
+          isAadhaarVerified={isAadhaarVerified}
         />
       )}
 
@@ -936,10 +1021,10 @@ export default function App() {
             setShowServicesModal(true);
           }}
           onOpenInstallModal={() => setShowInstallModal(true)}
-          onPlayDemoLine={(line, act, expr) => {
+          onPlayDemoLine={(line, act, expr, spokenLine) => {
             setCurrentAction(act);
             setCurrentExpression(expr);
-            handleFeedZoyaMessage(line);
+            handleFeedZoyaMessage(line, spokenLine);
           }}
           girlfriendMode={girlfriendMode}
           onToggleGirlfriendMode={toggleGirlfriendMode}
@@ -974,6 +1059,15 @@ export default function App() {
           isTrialExpired={isTrialExpired}
           guestTimeLeft={guestSecondsLeft}
           onStartGuestTrial={handleStartGuestTrial}
+        />
+      )}
+
+      {showLearningGamesModal && (
+        <LearningGamesModal
+          isOpen={showLearningGamesModal}
+          onClose={() => setShowLearningGamesModal(false)}
+          customerName={currentCustomer?.name}
+          onZoyaSpeak={handleFeedZoyaMessage}
         />
       )}
 
@@ -1099,8 +1193,8 @@ export default function App() {
                   <Crown size={10} className="text-amber-400" />
                   <span>
                     {currentCustomer
-                      ? `Language Coach to ${currentCustomer.name} (Hindi)`
-                      : "Royal Language Coach (Hindi Default)"}
+                      ? `Language Coach to ${currentCustomer.name}`
+                      : "Royal Language Coach"}
                   </span>
                 </>
               )}
@@ -1342,8 +1436,8 @@ export default function App() {
                   onChange={(e) => setTextInput(e.target.value)}
                   placeholder={
                     girlfriendMode
-                      ? (currentCustomer ? `${currentCustomer.name}, अपनी गर्लफ्रेंड ज़ोया से हिंदी में बात करें...` : "अपनी गर्लफ्रेंड ज़ोया से हिंदी में बात करें...")
-                      : (currentCustomer ? `${currentCustomer.name}, ज़ोया से हिंदी में बात करें...` : "ज़ोया से हिंदी में बात करें...")
+                      ? (currentCustomer ? `${currentCustomer.name}, chat with your girlfriend Zoya...` : "Chat with your girlfriend Zoya...")
+                      : (currentCustomer ? `${currentCustomer.name}, ask or talk to Zoya...` : "Ask or talk to Zoya...")
                   }
                   className="flex-1 bg-transparent border-none outline-none text-amber-100 placeholder:text-amber-200/40 text-xs md:text-sm focus:ring-0"
                   autoFocus
@@ -1368,8 +1462,8 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          {/* Royal Mode Badge & Skills Quick Switcher (Mobile & PC) */}
-          <div className="flex items-center gap-2 mb-1 pointer-events-auto select-none">
+          {/* Royal Mode Badge & Coach Games / Skills Quick Switcher (Mobile & PC) */}
+          <div className="flex flex-wrap justify-center items-center gap-2 mb-1 pointer-events-auto select-none">
             <button
               onClick={toggleGirlfriendMode}
               className={`px-3.5 py-1 rounded-full text-[11px] font-serif border flex items-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer backdrop-blur-md ${
@@ -1382,16 +1476,16 @@ export default function App() {
               {girlfriendMode ? (
                 <>
                   <Heart size={12} className="text-rose-400 fill-rose-400 animate-pulse shrink-0" />
-                  <span className="font-semibold text-rose-100">मोड: गर्लफ्रेंड (सक्रिय)</span>
+                  <span className="font-semibold text-rose-100">Mode: Girlfriend (Active)</span>
                   <span className="text-[10px] text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 px-1.5 py-0.2 rounded-full flex items-center gap-1">
                     <ShieldCheck size={10} /> 18+ Verified
                   </span>
-                  <span className="text-[10px] text-rose-300/80 font-sans hidden sm:inline">· स्विच करें</span>
+                  <span className="text-[10px] text-rose-300/80 font-sans hidden sm:inline">· Switch Mode</span>
                 </>
               ) : (
                 <>
                   <Sparkles size={12} className="text-amber-400 shrink-0" />
-                  <span className="font-medium text-amber-200">मोड: कोच (हिंदी डिफ़ॉल्ट)</span>
+                  <span className="font-medium text-amber-200">Mode: Coach (Default)</span>
                   {isAadhaarVerified ? (
                     <span className="text-[10px] text-emerald-300/90 bg-emerald-950/40 border border-emerald-500/40 px-1.5 py-0.2 rounded-full flex items-center gap-1">
                       <ShieldCheck size={10} /> 18+ Ready
@@ -1407,6 +1501,18 @@ export default function App() {
                 </>
               )}
             </button>
+
+            {/* Coach Mode Learning Games Button (Talking Skills + PC Typing by Age) */}
+            {!girlfriendMode && (
+              <button
+                onClick={() => setShowLearningGamesModal(true)}
+                className="px-3 py-1 rounded-full text-[11px] font-sans font-semibold border border-amber-400/50 bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 shadow-md active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer backdrop-blur-md"
+                title="Open Coach Learning Games: Talking Skills & Desktop Typing by Age"
+              >
+                <Gamepad2 size={13} className="text-amber-300 shrink-0" />
+                <span>Learning Games</span>
+              </button>
+            )}
 
             {/* Quick Skills Hub Pill */}
             <button

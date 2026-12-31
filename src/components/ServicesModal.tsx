@@ -17,10 +17,11 @@ import {
 
 interface ServicesModalProps {
   onClose: () => void;
-  onZoyaSpeak?: (text: string) => void;
+  onZoyaSpeak?: (text: string, spokenText?: string) => void;
   customerName?: string;
   customerRole?: string;
   girlfriendMode?: boolean;
+  isAadhaarVerified?: boolean;
 }
 
 export default function ServicesModal({
@@ -29,6 +30,7 @@ export default function ServicesModal({
   customerName,
   customerRole,
   girlfriendMode = false,
+  isAadhaarVerified = false,
 }: ServicesModalProps) {
   const [statuses, setStatuses] = useState<ServicesStatusMap | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,7 +88,13 @@ export default function ServicesModal({
 
     try {
       const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
-      const res = await executeServerCommand(naturalCmd, customerName, customerRole, personaMode);
+      const res = await executeServerCommand(
+        naturalCmd,
+        customerName,
+        customerRole,
+        personaMode,
+        isAadhaarVerified
+      );
       setActionOutput({
         success: res.success,
         zoyaSass: res.zoyaSass || res.error,
@@ -95,7 +103,7 @@ export default function ServicesModal({
       });
 
       if (res.zoyaSass && onZoyaSpeak) {
-        onZoyaSpeak(res.zoyaSass);
+        onZoyaSpeak(res.zoyaSass, res.spokenHindi);
       }
     } catch (err: any) {
       setActionOutput({

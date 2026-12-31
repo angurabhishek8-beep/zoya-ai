@@ -43,11 +43,26 @@ const PRESET_PITCHES = [
 ];
 
 const PREVIEW_LINES = [
-  "Heyyy! It's so nice to hear your voice... tell me, how's your day going?",
-  "Aww, you're so sweet! Hmm... does my voice sound softer and more real now?",
-  "Suno na... I was just thinking about you! Did you smile today?",
-  "Ooh, I love this tone! It feels so warm and cozy, like we're really chatting face to face.",
-  "Acha, tell me something fun! I'm all ears, and I promise I'm smiling right now.",
+  {
+    display: "Hey! It's so nice to hear your voice. How is your day going?",
+    spokenHindi: "नमस्ते! आपकी आवाज़ सुनकर बहुत अच्छा लगा। बताइए, आपका दिन कैसा जा रहा है?",
+  },
+  {
+    display: "You're so sweet! Does my voice sound softer and more natural now?",
+    spokenHindi: "आप बहुत प्यारे हैं! बताइए, क्या अब मेरी आवाज़ पहले से ज़्यादा मधुर और स्वाभाविक लग रही है?",
+  },
+  {
+    display: "Listen, I was just thinking about our next lesson. Did you smile today?",
+    spokenHindi: "सुनिए न, मैं अभी हमारे अगले लेसन के बारे में सोच रही थी। क्या आप आज मुस्कुराए?",
+  },
+  {
+    display: "I love this tone! It feels warm and cozy, like chatting face to face.",
+    spokenHindi: "मुझे यह आवाज़ बहुत पसंद आई! बिल्कुल आमने-सामने बैठकर बात करने जैसा महसूस हो रहा है।",
+  },
+  {
+    display: "Tell me something fun! I'm all ears and ready to listen.",
+    spokenHindi: "चलिए, कुछ मज़ेदार बात बताइए! मैं पूरे ध्यान से आपकी बात सुनने के लिए तैयार हूँ।",
+  },
 ];
 
 const VOICES = [
@@ -151,18 +166,18 @@ export default function SettingsModal({
 
     try {
       setIsPlayingTest(true);
-      const line = PREVIEW_LINES[testLineIndex % PREVIEW_LINES.length];
-      setCurrentTestLine(line);
+      const preview = PREVIEW_LINES[testLineIndex % PREVIEW_LINES.length];
+      setCurrentTestLine(preview.display);
       setTestLineIndex((prev) => prev + 1);
 
-      // Try fetching expressive audio from TTS service
+      // Try fetching expressive Hindi audio from TTS service while showing English text
       const personaMode = girlfriendMode ? "girlfriend" : "language_coach";
-      const audioBase64 = await getZoyaAudio(line, voiceName, personaMode);
+      const audioBase64 = await getZoyaAudio(preview.spokenHindi, voiceName, personaMode);
       if (audioBase64) {
         await playPCM(audioBase64, pitch);
       } else {
-        // Fallback to speech synthesis
-        await speakFallback(line, pitch);
+        // Fallback to Hindi speech synthesis
+        await speakFallback(preview.spokenHindi, pitch);
       }
     } catch (e) {
       console.warn("Test voice notice:", e);
@@ -231,7 +246,7 @@ export default function SettingsModal({
                   ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
                   : "bg-amber-400/20 text-amber-300 border-amber-400/40"
               }`}>
-                {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Hindi Default)"}
+                {girlfriendMode ? "💖 Girlfriend Active" : "📚 Language Coach (Default)"}
               </span>
             </div>
 
@@ -250,12 +265,12 @@ export default function SettingsModal({
                 <div className="flex items-center justify-between text-xs font-serif font-bold">
                   <span className="flex items-center gap-1.5">
                     <Sparkles size={13} className="text-amber-400" />
-                    Language Coaching (Hindi Default)
+                    Language Coaching (Default)
                   </span>
                   {!girlfriendMode && <Check size={14} className="text-amber-400" />}
                 </div>
                 <p className="text-[11px] text-amber-200/70 font-sans leading-relaxed">
-                  Converse in sweet Hindi by default, practice English &amp; Hindi fluency, grammar fixes, and dialogues.
+                  All text is shown in English while Zoya always speaks to you in sweet Hindi for practice and coaching.
                 </p>
               </button>
 

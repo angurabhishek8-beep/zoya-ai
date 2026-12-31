@@ -57,7 +57,7 @@ export default function CreatorStudio({
   onFeedZoyaMessage,
   initialTab,
 }: {
-  onFeedZoyaMessage: (msg: string) => void;
+  onFeedZoyaMessage: (msg: string, spokenMsg?: string) => void;
   initialTab?: ActiveStudioTab;
 }) {
   const [activeTab, setActiveTab] = useState<ActiveStudioTab>(initialTab || "images");
@@ -202,7 +202,7 @@ function TabLink({ icon, label, active, onClick }: { icon: React.ReactNode; labe
 // ==========================================
 // 1. COMPONENT: ILLUSION IMAGE GENERATION
 // ==========================================
-function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string) => void }) {
+function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string, spokenMsg?: string) => void }) {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState("1:1");
   const [loading, setLoading] = useState(false);
@@ -239,6 +239,9 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
       }
 
       const data = await response.json();
+      if (!data?.imageUrl) {
+        throw new Error("No image was returned from the server. Please try again.");
+      }
       setResultImage(data.imageUrl);
 
       // Save to Firebase (or simulated persistence)
@@ -255,7 +258,14 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         console.warn("Could not persist generated image:", saveErr);
       }
 
-      onFeedZoyaMessage(`Wow, Abhishek, maine pichle generation ko re-render kiya! Yeh naya image kesa laga? Absolute masterpieces generate karti hoon mai!`);
+      onFeedZoyaMessage(
+        isEditMode
+          ? "Your edited image is ready! How do you like this new render?"
+          : "Your custom image is ready! Tell me if you want to refine or edit it.",
+        isEditMode
+          ? "वाह! मैंने पिछली इमेज को नया रूप दे दिया है। यह नई तस्वीर कैसी लगी?"
+          : "वाह! आपकी नई इमेज तैयार हो गई है। बताइए, यह कैसी लगी?"
+      );
     } catch (e: any) {
       console.warn("Image generation notice:", e);
       setErrorNotice(e.message || "Failed to finalize image synthesis. Please try again.");
@@ -378,7 +388,7 @@ function ImagesTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
 // ==========================================
 // 2. COMPONENT: MOTION VIDEO GENERATION
 // ==========================================
-function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string) => void }) {
+function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string, spokenMsg?: string) => void }) {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState("16:9");
   const [loading, setLoading] = useState(false);
@@ -498,7 +508,10 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
       if (!downloadRes.ok) throw new Error(await readApiError(downloadRes, "Video pipeline download failed."));
       const videoBlob = await downloadRes.blob();
       const videoLocalUrl = URL.createObjectURL(videoBlob);
-      setResultVideoUrl(videoLocalUrl);
+      setResultVideoUrl((prev) => {
+        if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return videoLocalUrl;
+      });
 
       // Save metadata to cloud DB (skip ephemeral blob URLs so reloads never show broken video tags)
       try {
@@ -514,7 +527,10 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         console.warn("Could not persist video record:", saveErr);
       }
 
-      onFeedZoyaMessage(`Oh my, Abhishek, look at this high-definition cinematic motion clip I synthesized for you! I'm practically a Hollywood creative director.`);
+      onFeedZoyaMessage(
+        "Your cinematic video clip is ready to preview!",
+        "आपकी शानदार सिनेमैटिक वीडियो क्लिप तैयार हो गई है! इसे देखकर बताइए कैसी लगी।"
+      );
     } catch (e: any) {
       console.warn("Video generation notice:", e);
       setErrorNotice(e.message || "Veo model turnover error, please retry.");
@@ -657,7 +673,7 @@ function VideosTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
 // ==========================================
 // 3. COMPONENT: DJ COMPOSER (MUSIC)
 // ==========================================
-function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string) => void }) {
+function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string, spokenMsg?: string) => void }) {
   const [prompt, setPrompt] = useState("");
   const [type, setType] = useState<"clip" | "pro">("clip");
   const [loading, setLoading] = useState(false);
@@ -708,6 +724,9 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
 
       if (!response.ok) throw new Error(await readApiError(response, "Lyria Synthesis rejected track generation."));
       const data = await response.json();
+      if (!data?.audio) {
+        throw new Error("No audio track was returned from the server. Please try again.");
+      }
 
       // Accumulate audio chunks with Wav decoding
       const binary = atob(data.audio);
@@ -718,7 +737,10 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
       const blob = new Blob([bytes], { type: data.mimeType || "audio/wav" });
       const audioUrl = URL.createObjectURL(blob);
 
-      setPlayableTrackUrl(audioUrl);
+      setPlayableTrackUrl((prev) => {
+        if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return audioUrl;
+      });
       setLyricsBuffer(data.lyrics);
 
       // Save metadata to persistence (skip ephemeral blob URLs so reloads never show broken audio tags)
@@ -735,7 +757,14 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
         console.warn("Could not persist music record:", saveErr);
       }
 
-      onFeedZoyaMessage(`Sun lijiye, Abhishek! ${type === 'clip' ? '30 seconds ka custom beat clip' : 'ek complete Indian neural beat'} drop kiya hai maine. Music synthesis is too easy for an intelligent mind!`);
+      onFeedZoyaMessage(
+        type === "clip"
+          ? "Your 30-second custom music clip is ready to play!"
+          : "Your custom full music track is ready to play!",
+        type === "clip"
+          ? "लीजिए! आपका तीस सेकंड का नया म्यूज़िक क्लिप तैयार है। सुनकर बताइए कैसा लगा!"
+          : "लीजिए! आपका पूरा कस्टम म्यूज़िक ट्रैक तैयार हो गया है। सुनकर बताइए कैसा लगा!"
+      );
     } catch (e: any) {
       console.warn("Music compilation notice:", e);
       setErrorNotice(e.message || "Failed to compile track. Please retry.");
@@ -885,7 +914,7 @@ function MusicTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (
 // ==========================================
 // 4. COMPONENT: ORACLE VISION (ANALYZER)
 // ==========================================
-function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string) => void }) {
+function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: (msg: string, spokenMsg?: string) => void }) {
   const [prompt, setPrompt] = useState("");
   const [mode, setMode] = useState<"search" | "thinking">("thinking");
   const [loading, setLoading] = useState(false);
@@ -927,16 +956,23 @@ function VisionTab({ user, onFeedZoyaMessage }: { user: any; onFeedZoyaMessage: 
         setSearchGroundQueries(response.searchQueries);
       }
 
-      // Save analysis to history pool
-      await saveDocument("creations", {
-        userId: user?.uid || "anonymous",
-        type: "vision",
-        prompt,
-        response: response.text,
-        searchQueries: response.searchQueries || [],
-      });
+      // Save analysis to history pool (non-blocking so storage issues never hide a valid response)
+      try {
+        await saveDocument("creations", {
+          userId: user?.uid || "anonymous",
+          type: "vision",
+          prompt,
+          response: response.text,
+          searchQueries: response.searchQueries || [],
+        });
+      } catch (saveErr) {
+        console.warn("Could not persist vision analysis:", saveErr);
+      }
 
-      onFeedZoyaMessage(`Abhishek, maine tumhare questions answer kar diye hain. High thinking analytics is my absolute speciality!`);
+      onFeedZoyaMessage(
+        "Your Oracle Vision analysis is complete!",
+        "मैंने आपके सवाल का पूरा विश्लेषण तैयार कर दिया है। स्क्रीन पर देख लीजिए!"
+      );
     } catch (e: any) {
       console.warn("Model inquiry notice:", e);
       setErrorNotice(e.message || "Failed to complete model inquiry.");

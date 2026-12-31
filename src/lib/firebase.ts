@@ -58,13 +58,13 @@ class MockAuth {
 
   constructor() {
     // Check if user is cached in local session
-    const savedUser = localStorage.getItem("zoya_mock_user");
-    if (savedUser) {
-      try {
+    try {
+      const savedUser = localStorage.getItem("zoya_mock_user");
+      if (savedUser) {
         this.currentUser = JSON.parse(savedUser);
-      } catch (e) {
-        this.currentUser = null;
       }
+    } catch {
+      this.currentUser = null;
     }
     // Async trigger
     setTimeout(() => {
@@ -93,14 +93,22 @@ class MockAuth {
       photoURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&h=200&fit=crop",
     };
     this.currentUser = mockUser;
-    localStorage.setItem("zoya_mock_user", JSON.stringify(mockUser));
+    try {
+      localStorage.setItem("zoya_mock_user", JSON.stringify(mockUser));
+    } catch {
+      // ignore storage restrictions
+    }
     this.triggerListeners();
     return { user: mockUser };
   }
 
   async signOut() {
     this.currentUser = null;
-    localStorage.removeItem("zoya_mock_user");
+    try {
+      localStorage.removeItem("zoya_mock_user");
+    } catch {
+      // ignore storage restrictions
+    }
     this.triggerListeners();
   }
 
@@ -141,9 +149,9 @@ class MockFirestore {
 
   getItems(collName: string) {
     const key = `mock_firestore_${collName}`;
-    const saved = localStorage.getItem(key);
-    if (!saved) return [];
     try {
+      const saved = localStorage.getItem(key);
+      if (!saved) return [];
       return JSON.parse(saved);
     } catch {
       return [];

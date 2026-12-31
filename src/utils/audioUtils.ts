@@ -253,12 +253,34 @@ export function speakFallback(text: string, pitch = 1.02): Promise<void> {
       return;
     }
 
+    let settled = false;
+    let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (safetyTimer) {
+        clearTimeout(safetyTimer);
+        safetyTimer = null;
+      }
+      resolve();
+    };
+
     const speakNow = () => {
-      window.speechSynthesis.cancel();
-      const cleanText = String(text)
+      if (settled) return;
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+
+      const cleanText = String(text || "")
         .replace(/[*_`#]+/g, "")
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
         .replace(/\s+/g, " ")
         .trim();
+
+      if (!cleanText) {
+        finish();
+        return;
+      }
 
       const utterance = new SpeechSynthesisUtterance(cleanText);
       utterance.lang = "hi-IN";
@@ -297,23 +319,36 @@ export function speakFallback(text: string, pitch = 1.02): Promise<void> {
       if (voice) {
         utterance.voice = voice;
       }
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
-      window.speechSynthesis.speak(utterance);
+      utterance.onend = () => finish();
+      utterance.onerror = () => finish();
+
+      // Safety timeout so appState never gets stuck in "speaking" on browsers that drop onend
+      const maxDurationMs = Math.min(25_000, Math.max(4_000, cleanText.length * 140));
+      safetyTimer = setTimeout(finish, maxDurationMs);
+
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        finish();
+      }
     };
 
-    if (window.speechSynthesis.getVoices().length === 0) {
-      let fired = false;
-      const onVoices = () => {
-        if (fired) return;
-        fired = true;
-        window.speechSynthesis.onvoiceschanged = null;
+    try {
+      if (window.speechSynthesis.getVoices().length === 0) {
+        let fired = false;
+        const onVoices = () => {
+          if (fired) return;
+          fired = true;
+          window.speechSynthesis.onvoiceschanged = null;
+          speakNow();
+        };
+        window.speechSynthesis.onvoiceschanged = onVoices;
+        setTimeout(onVoices, 250);
+      } else {
         speakNow();
-      };
-      window.speechSynthesis.onvoiceschanged = onVoices;
-      setTimeout(onVoices, 250);
-    } else {
-      speakNow();
+      }
+    } catch {
+      finish();
     }
   });
 }
